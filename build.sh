@@ -10,7 +10,9 @@ BT="$ANDROID_HOME/build-tools/34.0.0"
 AJ="$ANDROID_HOME/platforms/android-34/android.jar"
 KS="${KS:-keys/tttz.keystore}"
 KSPASS="${KSPASS:-$(cat keys/pass.txt)}"
-OUT="tttz-1.0.0.apk"
+VER="${VER:-1.0.1}"
+VC="${VC:-2}"
+OUT="tttz-$VER.apk"
 
 [ -x "$BT/aapt2" ] || { echo "缺 build-tools 34.0.0"; exit 1; }
 [ -f "$AJ" ] || { echo "缺 platforms/android-34"; exit 1; }
@@ -24,7 +26,7 @@ echo "[1/6] aapt2 compile"
 
 echo "[2/6] aapt2 link"
 "$BT/aapt2" link -o build/base.apk -I "$AJ" --manifest AndroidManifest.xml -A assets \
-  --java gen --min-sdk-version 24 --target-sdk-version 34 --version-code 1 --version-name 1.0.0 build/res.zip
+  --java gen --min-sdk-version 24 --target-sdk-version 34 --version-code "$VC" --version-name "$VER" build/res.zip
 
 echo "[3/6] javac"
 "$JAVA_HOME/bin/javac" --release 8 -nowarn -classpath "$AJ" -d build/classes \

@@ -2810,7 +2810,11 @@
     var pack = {
       app: 'tttz', v: 1, at: Date.now(),
       records: cfg.records, heights: cfg.heights, ach: cfg.ach,
-      goal: cfg.goal, hiitW: cfg.hiitW, hiitR: cfg.hiitR, hiitN: cfg.hiitN, vsT: cfg.vsT
+      goal: cfg.goal, hiitW: cfg.hiitW, hiitR: cfg.hiitR, hiitN: cfg.hiitN, vsT: cfg.vsT,
+      // 这些以前没进备份：换手机后趣运动最高分、体重（卡路里）、识别灵敏度全清零，
+      // 用户会以为"数据没带过来"
+      best: cfg.gameBest, gameType: cfg.gameType, gameT: cfg.gameT,
+      sens: cfg.sens, source: cfg.source, voice: cfg.voice, weight: cfg.weight, planIndex: cfg.planIndex
     };
     var txt = JSON.stringify(pack);
     var d = new Date();
@@ -2847,6 +2851,16 @@
       }
       if (o.ach && o.ach.length) { cfg.ach = o.ach.filter(function (x) { return typeof x === 'string'; }); }
       if (o.goal) { cfg.goal = o.goal; }
+      if (o.best && typeof o.best === 'object') {
+        cfg.gameBest = { mole: Math.max(0, +o.best.mole || 0), fruit: Math.max(0, +o.best.fruit || 0) };
+      }
+      if (o.gameType === 'mole' || o.gameType === 'fruit') { cfg.gameType = o.gameType; }
+      if ([30, 60, 90].indexOf(+o.gameT) >= 0) { cfg.gameT = +o.gameT; }
+      if (typeof o.sens === 'number' && o.sens >= 0 && o.sens <= 2) { cfg.sens = o.sens; }
+      if (o.source === 'camera' || o.source === 'tap') { cfg.source = o.source; }
+      if (typeof o.voice === 'boolean') { cfg.voice = o.voice; }
+      if (+o.weight >= 20 && +o.weight <= 90) { cfg.weight = +o.weight; }
+      if (typeof o.planIndex === 'number' && o.planIndex >= 0 && o.planIndex < 3) { cfg.planIndex = o.planIndex; }
       saveCfg();
       renderRecords(); render(); updateDash(); syncSettings();
       toast('已恢复 ' + cfg.records.length + ' 条记录');
