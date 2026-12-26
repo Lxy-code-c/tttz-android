@@ -1,0 +1,3110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0f1a">
+<meta name="format-detection" content="telephone=no">
+<title>天天跳绳 · 体感版</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;padding:0;overflow:hidden;color:#f5f6fa;
+    background:#080a12;
+    background-image:radial-gradient(95% 42% at 50% -14%,rgba(255,122,47,.075),rgba(255,122,47,0) 68%),
+      radial-gradient(80% 38% at 50% 112%,rgba(72,120,255,.07),rgba(72,120,255,0) 72%);
+    font-family:-apple-system,"Helvetica Neue","PingFang SC","Hiragino Sans GB",sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;line-break:strict;}
+  #app{position:fixed;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;
+    max-width:520px;margin:0 auto;
+    padding-top:constant(safe-area-inset-top);padding-top:env(safe-area-inset-top);
+    padding-bottom:constant(safe-area-inset-bottom);padding-bottom:env(safe-area-inset-bottom);}
+
+  /* 顶栏 */
+  .top{display:flex;align-items:center;gap:8px;padding:8px 14px 2px;}
+  .brand{font-size:15px;font-weight:700;letter-spacing:.5px;white-space:nowrap;}
+  .brand em{font-style:normal;color:#ff7a2f;}
+  .spacer{flex:1;}
+  .goal{display:flex;align-items:center;gap:5px;height:38px;padding:0 10px 0 5px;border-radius:16px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);}
+  .goal svg{display:block;}
+  .goal b{font-size:13px;font-variant-numeric:tabular-nums;}
+  .goal span{font-size:11px;color:#8b93a7;}
+  .mini{height:40px;min-width:40px;padding:0 11px;border-radius:20px;border:1px solid rgba(255,255,255,.13);
+    background:rgba(255,255,255,.06);color:#dfe3ee;font-size:13px;display:flex;align-items:center;
+    justify-content:center;cursor:pointer;flex:0 0 auto;white-space:nowrap;}
+  .mini:active{background:rgba(255,255,255,.16);}
+
+  /* 模式条 */
+  .modes{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;position:relative;}
+  .modes.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);}
+  .modes::-webkit-scrollbar{display:none;}
+  .chip{position:relative;flex:0 0 auto;height:36px;line-height:34px;padding:0 10px;border-radius:18px;font-size:12px;
+    border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.05);color:#c9cfdd;white-space:nowrap;}
+  .chip::after{content:'';position:absolute;left:-3px;right:-3px;top:-6px;bottom:-6px;}
+  .chip.on{background:#ff7a2f;border-color:#ff7a2f;color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(255,122,47,.32);}
+
+  /* 识别来源 */
+  .srcrow{display:flex;align-items:center;gap:7px;padding:7px 14px 0;}
+  .src{flex:1;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:5px;
+    font-size:12.5px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#c9cfdd;}
+  .src.on{background:rgba(255,122,47,.16);border-color:rgba(255,122,47,.65);color:#ffb688;font-weight:700;}
+  .flip{width:42px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.05);color:#cfd4e0;font-size:14px;display:flex;align-items:center;justify-content:center;}
+
+  /* 时间 */
+  .clock{display:flex;align-items:baseline;justify-content:center;gap:7px;padding:6px 0 2px;}
+  .clock .t{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1;}
+  .clock .lb{font-size:11px;color:#8b93a7;}
+  .clock.low .t{color:#ff5d5d;}
+
+  /* 舞台 */
+  .stage{flex:1 1 auto;display:flex;align-items:center;justify-content:center;padding:4px 14px;min-height:0;}
+
+  /* 手动圆 */
+  .pad-inner{position:relative;width:100%;width:min(320px,100%,56vh);aspect-ratio:1/1;flex:0 0 auto;
+    border-radius:50%;
+    background:radial-gradient(circle at 50% 30%,#252c48 0%,#171b2e 52%,#0f1220 100%);
+    border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;align-items:center;
+    justify-content:center;
+    box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 10px rgba(255,255,255,.018),
+      inset 0 1px 0 rgba(255,255,255,.10),inset 0 -30px 60px rgba(0,0,0,.35),
+      inset 0 0 80px rgba(255,122,47,.07);
+    transition:transform .08s ease,box-shadow .1s ease;}
+  .pad-inner.hit{transform:scale(.985);box-shadow:0 6px 24px rgba(255,122,47,.4),inset 0 0 70px rgba(255,122,47,.25);}
+  .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none;
+    transition:opacity .25s ease;}
+  .ring.hide{opacity:0;}
+  .rbg{fill:none;stroke:rgba(255,255,255,.045);stroke-width:4;}
+  .rfg{fill:none;stroke:#ff7a2f;stroke-width:4;stroke-linecap:round;
+    stroke-dasharray:816.8;stroke-dashoffset:816.8;
+    filter:drop-shadow(0 0 6px rgba(255,122,47,.55));transition:stroke-dashoffset .18s linear,stroke .3s ease;}
+  .rfg.low{stroke:#ff4d4d;filter:drop-shadow(0 0 8px rgba(255,77,77,.7));}
+  .num{font-size:72px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-2px;
+    color:#fff;text-shadow:0 5px 20px rgba(255,122,47,.30);}
+  .unit{font-size:12px;color:#8b93a7;margin-top:5px;letter-spacing:2px;}
+  .hint{font-size:13px;color:#7c8499;margin-top:12px;letter-spacing:.5px;}
+  .cd{position:absolute;left:0;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;
+    font-size:90px;font-weight:800;color:#ff7a2f;background:rgba(10,12,20,.85);border-radius:50%;}
+  .cd.show{display:flex;}
+
+  /* 摄像头卡片 */
+  .camcard{position:relative;width:100%;height:100%;max-height:min(100%,62vh);border-radius:16px;overflow:hidden;background:#05060b;
+    border:1px solid rgba(255,255,255,.09);}
+  .camcard.flash{border-color:#ff7a2f;box-shadow:inset 0 0 0 2px rgba(255,122,47,.45);}
+  .camcard.mini{position:fixed;right:12px;bottom:216px;width:66px;height:66px;max-height:none;border-radius:50%;
+    z-index:6;box-shadow:0 8px 22px rgba(0,0,0,.65),0 0 0 2px rgba(255,255,255,.12);
+    border-color:rgba(255,255,255,.22);}
+  .camcard.mini .camtop,.camcard.mini .frame,.camcard.mini .camnum,.camcard.mini .camrate,
+  .camcard.mini .cambar,.camcard.mini .camoff{display:none!important;}
+  .camcard.mini #camVideo{border-radius:50%;}
+  #camVideo{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#05060b;}
+  #camVideo.mirror{transform:scaleX(-1);}
+  .frame{position:absolute;left:14%;right:14%;top:10%;bottom:16%;border:1.5px dashed rgba(255,255,255,.28);
+    border-radius:12px;pointer-events:none;}
+  .camtop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;
+    padding:7px 10px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));}
+  .dot{width:7px;height:7px;border-radius:50%;background:#666;margin-right:5px;}
+  .dot.live{background:#31d07a;box-shadow:0 0 8px #31d07a;}
+  .dot.err{background:#ff5d5d;}
+  .camstatus{font-size:11.5px;color:#e8ecf5;display:flex;align-items:center;text-shadow:0 1px 3px #000;}
+  .campower{font-size:11px;color:#c9cfdd;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:9px;}
+  .camnum{position:absolute;left:12px;bottom:10px;display:flex;align-items:flex-end;gap:5px;}
+  .camnum b{font-size:52px;line-height:.9;font-weight:800;font-variant-numeric:tabular-nums;
+    text-shadow:0 3px 12px rgba(0,0,0,.8);}
+  .camnum span{font-size:12px;color:#d3d9e6;padding-bottom:6px;}
+  .camrate{position:absolute;right:12px;bottom:12px;font-size:11.5px;color:#d3d9e6;
+    background:rgba(0,0,0,.42);padding:4px 9px;border-radius:9px;}
+  .meter{position:absolute;right:10px;top:30px;width:52px;height:4px;border-radius:2px;
+    background:rgba(255,255,255,.14);overflow:hidden;}
+  .meter i{position:absolute;left:0;top:0;bottom:0;display:block;width:0%;
+    background:linear-gradient(90deg,#ffd08a,#ff7a2f);transition:width .12s linear;}
+  .camoff{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:9px;padding:16px;text-align:center;
+    background:radial-gradient(circle at 50% 30%,#131a2c,#080a12 72%);}
+  .camoff p{margin:0;font-size:12px;color:#9aa1b4;line-height:1.65;max-width:310px;text-wrap:balance;}
+  .camoff p span{white-space:nowrap;}
+  .camoff .big2{font-size:16px;color:#fff;font-weight:700;letter-spacing:.3px;}
+  .camoff button{flex:0 0 auto;height:46px;margin-top:4px;padding:0 26px;border-radius:23px;border:none;
+    background:linear-gradient(160deg,#ff9a4d,#ff5a24);color:#fff;font-size:14px;font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px rgba(255,95,46,.3);}
+  .camoff .fb{font-size:11.5px;color:#6d7588;}
+  /* 取景框：不是装饰，是告诉用户「站到哪个范围内」——比四行字直观 */
+  .vf{flex:0 0 auto;width:234px;height:186px;border-radius:18px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px;margin-bottom:2px;
+    border:1.5px dashed rgba(255,255,255,.22);
+    background:radial-gradient(circle at 50% 42%,rgba(255,122,47,.10),rgba(255,122,47,0) 70%);}
+  .vf b{font-size:52px;line-height:1;opacity:.9;font-weight:400;margin-bottom:4px;}
+  .vf i{font-style:normal;font-size:11px;color:#8b93a7;letter-spacing:.3px;margin-top:7px;}
+
+  /* 数据 */
+  .stats{display:flex;gap:8px;padding:2px 14px 5px;}
+  .stat{flex:1;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.028));
+    border:1px solid rgba(255,255,255,.075);border-radius:14px;padding:7px 3px;text-align:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);}
+  .stat b{display:block;font-size:17.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px;}
+  .stat span{display:block;font-size:11.5px;color:#8b93a7;margin-top:1px;}
+
+  /* 操作 */
+  .ops{display:flex;gap:9px;padding:2px 14px 10px;}
+  .btn{flex:1;height:52px;border-radius:15px;border:none;font-size:17px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;letter-spacing:1px;cursor:pointer;}
+  .btn:active{transform:scale(.97);}
+  .btn-main{flex:2;background:linear-gradient(160deg,#ff9a4d 0%,#ff7433 46%,#ff5a24 100%);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 26px rgba(255,95,46,.34);}
+  .btn-main.paused{background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.07));
+    color:#f2f5fb;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 24px rgba(0,0,0,.35);
+    border:1px solid rgba(255,255,255,.18);}
+  .btn-ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#d5dae6;}
+  /* 「结束」是会被点的动作，别再跟「重置」长一样让人以为是清空 */
+  .btn-end{background:rgba(255,122,47,.16);border-color:rgba(255,122,47,.55);color:#ffb688;font-weight:700;}
+  .beat.on{box-shadow:0 0 0 2px rgba(255,122,47,.6);}
+
+  /* 极窄屏（iPhone SE 一代 320px）：6 个模式 chip 总宽 395px，「追高」完全在屏幕外，
+     用户根本不知道有这个功能。这一档收紧 chip 内距和字号，让 6 个塞进一行。 */
+  @media (max-width:400px){
+    .modes{gap:4px;padding:8px 10px 0;}
+    .chip{padding:0 8px;font-size:11.5px;height:34px;line-height:32px;}
+  }
+  /* 320 以下属于超规格窄屏，仍然要能用：顶栏按钮不许换行，字号再降一档 */
+  @media (max-width:320px){
+    .mini{font-size:12px;padding:0 9px;}
+    .brand{font-size:13.5px;letter-spacing:.2px;}
+    .stat b{font-size:17px;}
+    .stat span{font-size:9.5px;}
+  }
+  @media (max-width:360px){
+    .modes{gap:3px;padding:8px 8px 0;}
+    .chip{padding:0 6px;font-size:11px;height:34px;line-height:32px;}
+    .top{padding:6px 10px 0;}
+    .brand{font-size:15px;}
+    .vf{width:128px;height:102px;border-radius:14px;}
+    .vf b{font-size:28px;}
+    .camoff{gap:6px;padding:8px;}
+    .camoff .fb{display:none;}
+    .vf i{display:none;}
+  }
+
+  /* 横屏（手机横放）压缩版：竖屏是跳绳的正确姿势，但误触横过来时也要能用 */
+  @media (orientation:landscape) and (max-height:560px){
+    .top{padding:4px 12px 0;}
+    .brand{font-size:13.5px;}
+    .goal,.mini{height:32px;}
+    .modes{padding:5px 12px 0;}
+    .chip{height:30px;line-height:28px;font-size:11px;padding:0 9px;}
+    .srcrow{padding:4px 12px 0;}
+    .src,.flip{height:32px;font-size:11.5px;}
+    .clock{padding:2px 0;}
+    .clock .t{font-size:21px;}
+    .stats{padding:0 12px 3px;}
+    .stat{padding:3px 3px;}
+    .stat b{font-size:14px;}
+    .stat span{font-size:10px;}
+    .ops{padding:0 12px 6px;}
+    .btn{height:42px;font-size:15px;border-radius:12px;}
+    .camoff{gap:3px;padding:6px;justify-content:center;overflow:hidden;}
+    .camoff .fb{display:none;}
+    .vf{width:96px;height:76px;border-radius:10px;}
+    .vf b{font-size:26px;}
+    .camcard{max-height:min(100%,74vh);}
+    .camoff button{height:38px;font-size:13px;margin-top:2px;padding:0 18px;}
+    .vf i{display:none;}
+    .camoff .big2{font-size:13px;}
+    .camoff p{font-size:10.5px;line-height:1.5;}
+    .camoff button{height:44px;padding:0 20px;font-size:13.5px;}
+    .pad-inner{width:min(240px,100%,46vh);}
+    .num{font-size:52px;}
+    .camnum b{font-size:36px;}
+  }
+
+  /* 弹层通用 */
+  .sheet{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(5,7,12,.86);display:none;
+    align-items:flex-end;z-index:30;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+  .sheet.show{display:flex;}
+  .sheet-box{width:100%;max-width:520px;margin:0 auto;background:#161a28;border-radius:20px 20px 0 0;
+    padding:0 16px 22px;padding-bottom:calc(22px + constant(safe-area-inset-bottom));
+    padding-bottom:calc(22px + env(safe-area-inset-bottom));animation:up .22s ease;max-height:90%;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-padding-top:64px;}
+  @keyframes up{from{transform:translateY(40px);opacity:.6;}to{transform:none;opacity:1;}}
+  .sheet-h{display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:3;background:#161a28;border-radius:20px 20px 0 0;
+    box-shadow:0 8px 14px -10px rgba(0,0,0,.9);
+    margin:0 -16px 12px;padding:14px 16px 10px;}
+  .sheet-h h3{margin:0;font-size:16.5px;font-weight:700;}
+  .x{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);
+    display:flex;align-items:center;justify-content:center;font-size:15px;color:#cfd4e0;}
+  .result-main{text-align:center;padding:2px 0 12px;}
+  .result-main .big{font-size:60px;font-weight:800;color:#ff7a2f;line-height:1;font-variant-numeric:tabular-nums;}
+  .result-main .big small{font-size:15px;color:#9aa1b4;font-weight:500;margin-left:4px;}
+  .result-main .sub{font-size:12.5px;color:#9aa1b4;margin-top:9px;line-height:1.5;}
+  .result-main .sub i{display:block;font-style:normal;font-size:11.5px;color:#6d7588;margin-top:3px;}
+  .row2{display:flex;gap:8px;}
+  .kv{flex:1;background:rgba(255,255,255,.05);border-radius:11px;padding:9px 4px;text-align:center;}
+  .kv b{display:block;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .kv span{font-size:10.5px;color:#8b93a7;}
+
+  .rec{padding:0 0 4px;}
+  .wkchart{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    border-radius:12px;padding:10px 8px 4px;}
+  .wkchart svg{display:block;width:100%;height:auto;}
+  .achwall{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 4px;}
+  .ach{text-align:center;opacity:.34;filter:grayscale(1);}
+  .ach.on{opacity:1;filter:none;}
+  .ach .dot{width:40px;height:40px;margin:0 auto 4px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;font-size:19px;
+    background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.12);}
+  .ach.on .dot{background:linear-gradient(160deg,rgba(255,150,70,.34),rgba(255,95,46,.16));
+    border-color:rgba(255,122,47,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 12px rgba(255,95,46,.22);}
+  .ach b{display:block;font-size:9.5px;font-weight:600;color:#c9cfdd;line-height:1.25;}
+  .rec-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;
+    border-bottom:1px solid rgba(255,255,255,.06);}
+  .rec-item .l{min-width:0;}
+  .rec-item .l .nm{display:block;font-size:12.5px;color:#e2e7f2;font-weight:700;letter-spacing:.2px;}
+  .rec-item .l i{display:block;font-style:normal;font-size:11px;color:#7c8499;margin-top:2px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;}
+  .rec-item .r{text-align:right;flex:0 0 auto;}
+  .rec-item .r b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px;}
+  .rec-item .r span{display:block;font-size:11px;color:#ff9a5d;margin-top:1px;font-variant-numeric:tabular-nums;}
+  .empty{text-align:center;color:#8b93a7;font-size:12.5px;padding:22px 0;}
+  .tips{font-size:11.5px;color:#858da3;line-height:1.75;margin-top:12px;}
+  .clear{width:100%;height:42px;margin-top:12px;border-radius:11px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.05);color:#c9cfdd;font-size:13.5px;}
+
+  /* 设置 */
+  .set-row{display:flex;align-items:center;justify-content:space-between;padding:11px 2px;
+    border-bottom:1px solid rgba(255,255,255,.07);}
+  .set-row .name{font-size:13.5px;color:#e6eaf3;}
+  .set-row.col{display:block;}
+  .set-row.col .segs{justify-content:flex-start;margin-top:9px;}
+  .set-row .desc{font-size:11px;color:#7c8499;margin-top:2px;}
+  .segs{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  /* 320 宽的窄屏上三颗 30 秒只挤得下两颗，第三颗掉到下一行还右对齐，看着像坏了 */
+  @media (max-width:360px){
+    .set-row:not(.col){flex-wrap:wrap;}
+    .set-row:not(.col) .segs{width:100%;justify-content:space-between;margin-top:8px;}
+    .set-row:not(.col) .segs .seg{flex:1 1 0;min-width:0;padding:0 4px;}
+  }
+  .seg{position:relative;height:34px;min-width:46px;padding:0 11px;border-radius:15px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.04);color:#c9cfdd;font-size:12px;display:flex;align-items:center;justify-content:center;}
+  .seg::after{content:'';position:absolute;left:-4px;right:-4px;top:-7px;bottom:-7px;}
+  .seg.on{background:linear-gradient(160deg,#ff9a4d,#ff6430);border-color:transparent;color:#fff;
+    font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px rgba(255,95,46,.28);}
+  .seg.on:active{transform:scale(.97);}
+  .sw{width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.14);position:relative;transition:background .18s;}
+  .sw.on{background:#ff7a2f;}
+  .sw i{position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .18s;}
+  .sw.on i{left:25px;}
+  .stepper{display:flex;align-items:center;gap:9px;}
+  .stepper button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.06);color:#dfe3ee;font-size:16px;line-height:1;}
+  .stepper b{min-width:56px;text-align:center;font-size:13.5px;font-variant-numeric:tabular-nums;}
+  .notice{margin-top:10px;background:rgba(255,122,47,.08);border:1px solid rgba(255,122,47,.22);
+    border-radius:11px;padding:10px 12px;font-size:11.5px;color:#ffc4a2;line-height:1.7;}
+  .bigbtn{width:100%;height:50px;margin-top:14px;border-radius:14px;border:none;
+    background:linear-gradient(135deg,#ff8a3d,#ff5f2e);color:#fff;font-size:16px;font-weight:700;
+    box-shadow:0 8px 22px rgba(255,95,46,.3);}
+  .sec-h{font-size:14.5px;font-weight:700;color:#e8ecf5;margin:16px 0 8px;
+    padding-top:14px;border-top:1px solid rgba(255,255,255,.09);}
+  .heightrow{display:flex;gap:8px;}
+  .heightrow input{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.05);color:#fff;font-size:16px;padding:0 12px;outline:none;
+    -webkit-appearance:none;}
+  .heightrow input::placeholder{color:#8b93a7;}
+  .heightrow button{width:80px;height:44px;border-radius:12px;border:none;
+    background:linear-gradient(160deg,#ff9a4d,#ff5a24);color:#fff;font-size:14px;font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3);}
+  .heightrow button:active{transform:scale(.97);}
+  .hvchart{margin-top:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+    border-radius:12px;padding:10px 8px 2px;min-height:56px;}
+  .hvchart svg{display:block;width:100%;height:auto;}
+  .hlist{margin-top:6px;}
+  .hitem{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.06);
+    font-size:12px;color:#9aa1b4;}
+  .hitem b{color:#fff;font-size:14px;}
+  .hitem i{font-style:normal;color:#5ee59a;}
+  /* 身高记错只能在图里干看着，给一条删除通道（要二次确认，避免误删） */
+  .hdel{margin-left:8px;width:34px;height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.06);color:#9aa1b4;font-size:11px;line-height:1;padding:0;}
+  .hdel:active{background:rgba(255,93,93,.22);color:#ff9a9a;}
+  .hide{display:none!important;}
+  /* 连击：只有连续跳够 5 下才浮出来，平时不占视觉 */
+  .combo{position:absolute;top:92px;right:56px;display:flex;align-items:center;gap:3px;
+    font-size:12px;color:#ffb27a;background:rgba(255,120,50,.13);border:1px solid rgba(255,140,70,.34);
+    border-radius:12px;padding:3px 8px;opacity:0;transform:scale(.86);transition:opacity .16s,transform .16s;}
+  .combo b{font-size:13px;color:#ffd7b0;font-variant-numeric:tabular-nums;}
+  .combo span{font-size:10px;color:#c98f63;}
+  .combo.on{opacity:1;transform:scale(1);}
+  .combo.hot{background:rgba(255,90,40,.24);border-color:rgba(255,120,50,.6);}
+  /* 趣运动：9 宫格地鼠场，全部用 transform 动，别碰 filter/shadow */
+  .gamebox{position:absolute;left:0;right:0;top:0;bottom:0;display:none;flex-direction:column;
+    align-items:center;justify-content:center;padding:6% 0;}
+  .gamebox.on{display:flex;}
+  .gamebox.on ~ .combo{display:none;}
+  .pad-inner.ghost{background:radial-gradient(circle at 50% 30%,rgba(30,36,60,.74) 0%,rgba(14,17,30,.80) 60%,rgba(8,10,20,.86) 100%)!important;
+    backdrop-filter:blur(2px);}
+  .pad-inner.playing .num,.pad-inner.playing .unit{opacity:0;}
+  .pad-inner.playing .hint{position:absolute;left:50%;bottom:5.5%;transform:translateX(-50%);width:auto;
+    margin:0;padding:3px 12px;border-radius:999px;font-size:11.5px;color:#c3cadb;
+    background:rgba(9,13,22,.78);box-shadow:0 2px 10px rgba(0,0,0,.45);white-space:nowrap;}
+  .gamebox.on ~ .num,.gamebox.on ~ .unit{opacity:0;}
+  .gholes{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    width:64%;flex:0 1 auto;aspect-ratio:1/1;gap:7px;}
+  .ghole{position:relative;border-radius:50%;background:radial-gradient(circle at 50% 64%,rgba(120,150,210,.30),rgba(90,120,180,.10) 66%);
+    border:1px solid rgba(150,180,240,.34);box-shadow:inset 0 6px 14px rgba(0,0,0,.4);
+    display:flex;align-items:flex-end;justify-content:center;overflow:hidden;}
+  .mole{position:relative;width:74%;height:74%;border-radius:50% 50% 44% 44%;
+    background:radial-gradient(circle at 46% 30%,#e0a97c,#b0784c 52%,#7d4e2e 100%);
+    box-shadow:inset 0 -6px 10px rgba(80,45,20,.45),inset 0 4px 8px rgba(255,220,180,.35),0 6px 14px rgba(0,0,0,.45);
+    transform:translateY(112%);transition:transform .14s cubic-bezier(.2,1.5,.5,1);}
+  .mear{position:absolute;top:6%;width:30%;height:30%;border-radius:50%;
+    background:radial-gradient(circle at 50% 40%,#a86c40,#7a4726);}
+  .mear.ml{left:-9%;} .mear.mr{right:-9%;}
+  .meye{position:absolute;top:31%;width:16%;height:17%;border-radius:50%;background:#241408;
+    box-shadow:inset 0 0 0 0 #fff;}
+  .meye.ml{left:25%;} .meye.mr{right:25%;}
+  .meye::after{content:'';position:absolute;left:22%;top:16%;width:42%;height:38%;border-radius:50%;
+    background:rgba(255,255,255,.92);}
+  .mnose{position:absolute;left:50%;top:48%;width:22%;height:15%;border-radius:50%;
+    transform:translateX(-50%);background:#3a2114;box-shadow:inset 0 -1px 2px rgba(255,180,140,.35);}
+  .mmouth{position:absolute;left:50%;top:64%;width:26%;height:13%;border-bottom:2px solid #3a2114;
+    border-radius:0 0 50% 50%;transform:translateX(-50%);}
+  .ghole.up .mole{transform:translateY(6%);}
+  .ghole.up{box-shadow:inset 0 6px 14px rgba(0,0,0,.45),0 0 0 2px rgba(255,190,90,.30),0 0 24px rgba(255,170,60,.30);}
+  .mole.ouch{animation:moleShake .26s ease-out;}
+  @keyframes moleShake{0%{transform:translateY(6%) scale(1)}35%{transform:translateY(2%) scale(1.08,.92) rotate(-6deg)}
+    70%{transform:translateY(9%) scale(.94,1.06) rotate(5deg)}100%{transform:translateY(6%) scale(1)}}
+  .ghole.hit{background:radial-gradient(circle at 50% 62%,rgba(255,150,60,.5),rgba(255,120,40,.08) 66%);}
+  .star{position:absolute;left:50%;top:44%;font-size:17px;color:#ffd08a;transform:translate(-50%,-50%) scale(.6);
+    opacity:0;transition:transform .28s,opacity .28s;pointer-events:none;}
+  .ghole.hit .star{transform:translate(-50%,-150%) scale(1);opacity:1;}
+  /* 切水果：一条从下往上飞的轨迹 */
+  .gfly{position:absolute;left:0;right:0;top:0;bottom:0;display:none;overflow:hidden;border-radius:50%;}
+  .gfly.on{display:block;}
+  .frt{position:absolute;bottom:-6%;font-size:46px;line-height:1;
+    transition:transform 2.4s linear;will-change:transform;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));}
+  .frt::after{display:none;}
+  .frt.low{animation:lowPulse 1.1s ease-in-out infinite;}
+  @keyframes lowPulse{0%,100%{filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) drop-shadow(0 0 6px rgba(255,190,90,.55))}
+    50%{filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) drop-shadow(0 0 16px rgba(255,160,60,.95))}}
+  .frt.cut{opacity:0;transform:scale(1.5) rotate(20deg);transition:opacity .22s,transform .22s;}
+  .gflt{position:absolute;transform:translate(-50%,0);font-weight:800;font-size:15px;color:#ffd08a;
+    pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.7);animation:gup .82s ease-out forwards;z-index:3;}
+  .gflt.big{color:#ff9f5a;font-size:18px;}
+  @keyframes gup{0%{opacity:0;transform:translate(-50%,8px) scale(.75)}
+    22%{opacity:1;transform:translate(-50%,-6px) scale(1.14)}
+    100%{opacity:0;transform:translate(-50%,-44px) scale(1)}}
+  .juice{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:2;
+    background:radial-gradient(circle at 34% 30%,#ffd9a8,#ff8a4c);
+    animation:juiceOut .5s ease-out forwards;}
+  @keyframes juiceOut{0%{opacity:1;transform:translate(0,0) scale(1)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.35)}}
+  .ghead{position:absolute;top:-27px;left:0;right:0;text-align:center;font-size:12px;color:#a8b0c4;}
+  .ghead b{color:#ffb27a;font-size:15px;}
+  .gbest{margin:2px 0 4px;font-size:11.5px;color:#8b93a7;line-height:1.7;}
+  .gbest b{color:#ffb066;font-weight:700;}
+  .gcards{display:flex;gap:8px;margin:2px 0 6px;}
+  .gcard{flex:1;border-radius:14px;border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.04);
+    padding:12px 10px;text-align:center;}
+  .gcard.on{border-color:rgba(255,140,70,.75);background:rgba(255,120,50,.14);}
+  .gico{font-size:24px;line-height:1.1;}
+  .gt{font-size:13px;color:#eef2fa;margin-top:5px;}
+  .gd{font-size:10.5px;color:#8b93a7;margin-top:3px;line-height:1.35;}
+  .kcal{font-size:11.5px;color:#7c8499;margin-top:5px;}
+  .kcal b{color:#7ed6a5;font-weight:600;}
+  .prgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:2px 0 6px;}
+  .pr{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:10px 12px;}
+  .pr span{display:block;font-size:10.5px;color:#8b93a7;margin-bottom:3px;}
+  .pr b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums;}
+  .pr i{font-style:normal;font-size:10.5px;color:#6f778a;margin-left:3px;}
+  .bakrow{display:flex;gap:8px;margin:14px 0 10px;}
+  .bak{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.05);color:#cfd6e6;font-size:13px;font-family:inherit;}
+  .bak:active{background:rgba(255,255,255,.12);}
+  /* 户外强光下这套深色配色对比不够，整体提亮并放大关键数字 */
+  body.boost{background:#1a2230;background-image:radial-gradient(95% 42% at 50% -14%,rgba(255,150,80,.16),rgba(255,122,47,0) 68%),
+    radial-gradient(80% 38% at 50% 112%,rgba(110,160,255,.14),rgba(72,120,255,0) 72%);}
+  body.boost .card,body.boost .stat{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.34);}
+  body.boost .src{background:rgba(255,255,255,.12);}
+  body.boost .num{color:#fff;text-shadow:0 0 24px rgba(255,255,255,.35);}
+  body.boost .hint,body.boost .unit,body.boost .set-row .desc{color:#d6dcea;}
+  body.boost .modes .chip{border-color:rgba(255,255,255,.34);color:#e9eefb;}
+  /* 倒计时 3-2-1 和圆盘里的“0 次”重叠，看起来像两个数字打在一起 */
+  .pad-inner.counting .num,.pad-inner.counting .hint{opacity:0;}
+  /* 轻提示：身高存了、输入不合法这类一次性反馈，原来完全没有提示 */
+  /* 底部 28px 时提示正好压在「开始 / 暂停」按钮上，用户点不到按钮还以为卡了，抬到按钮上方 */
+  /* 原先贴底部，不管 96 还是 28 都会压住统计卡的今日/连续打卡，索性统一从顶部滑下 */
+  #toast{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top));transform:translate(-50%,-14px);
+    background:rgba(28,33,50,.96);border:1px solid rgba(255,255,255,.16);color:#f2f5fb;
+    font-size:13px;padding:9px 16px;border-radius:20px;opacity:0;pointer-events:none;
+    transition:opacity .18s ease,transform .18s ease;z-index:60;max-width:86vw;text-align:center;}
+  #toast.top{top:calc(74px + env(safe-area-inset-top));}
+  #toast.top.show{transform:translate(-50%,0);}
+  #toast.show{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="brand">天天<em>跳绳</em></div>
+    <div class="spacer"></div>
+    <div class="goal" id="goalBox">
+      <svg width="30" height="30" viewBox="0 0 30 30">
+        <circle cx="15" cy="15" r="11.5" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2.5"/>
+        <circle id="goalArc" cx="15" cy="15" r="11.5" fill="none" stroke="#ff7a2f" stroke-width="2.5"
+          stroke-dasharray="72.26" stroke-dashoffset="72.26" stroke-linecap="round"
+          transform="rotate(-90 15 15)"/>
+      </svg>
+      <div><b id="goalNow">0</b><span id="goalAll">/1000</span></div>
+    </div>
+    <div class="mini" id="btnRec">记录</div>
+    <div class="mini" id="btnSet">⚙</div>
+  </div>
+
+  <div class="modes" id="modes">
+    <div class="chip on" data-mode="free">自由跳</div>
+    <div class="chip" data-mode="30">30 秒</div>
+    <div class="chip" data-mode="60">1 分钟</div>
+    <div class="chip" data-mode="120">2 分钟</div>
+    <div class="chip" data-mode="180">3 分钟</div>
+    <div class="chip" data-mode="plan">🏃 追高</div>
+    <div class="chip" data-mode="hiit">⏱ 间歇</div>
+    <div class="chip" data-mode="vs">⚔ 对战</div>
+    <div class="chip" data-mode="game">🎮 趣运动</div>
+  </div>
+
+  <div class="srcrow">
+    <div class="src" id="srcCam">📷 摄像头识别</div>
+    <div class="src on" id="srcTap">👆 手动点按</div>
+    <div class="flip" id="btnFlip" title="切换前/后摄像头" aria-label="切换前/后摄像头">⇄</div>
+  </div>
+
+  <div class="clock" id="clock">
+    <div class="t" id="clockT">00:00</div>
+    <div class="lb" id="clockLb">已用</div>
+  </div>
+
+  <div class="stage">
+    <div class="camcard hide" id="camCard">
+      <video id="camVideo" playsinline muted autoplay webkit-playsinline></video>
+      <div class="frame"></div>
+      <div class="camtop">
+        <div class="camstatus"><span class="dot" id="camDot"></span><span id="camStatus">摄像头未开启</span></div>
+        <div class="campower" id="camAmp">幅度 0</div>
+      </div>
+      <div class="meter"><i id="camBar"></i></div>
+      <div class="camnum"><b id="numCam">0</b><span id="camUnit">次</span></div>
+      <div class="camrate"><span id="camRate">0</span> 次/分</div>
+      <div class="camoff" id="camOff">
+        <div class="vf"><b>🧍</b><i>站在框里 · 全身入镜</i></div>
+        <div class="big2">把手机立起来，对着全身</div>
+        <p><span>退到 1.5~2 米</span> · <span>别逆光</span> · <span>背景干净</span> · <span>前 2 秒热身也算</span></p>
+        <button id="btnCamStart">开启摄像头</button>
+        <p class="fb">打不开？切到上面的「👆 手动点按」照样能练</p>
+      </div>
+    </div>
+    <div class="pad-inner" id="padInner">
+      <svg class="ring" viewBox="0 0 300 300" aria-hidden="true">
+        <circle class="rbg" cx="150" cy="150" r="130"></circle>
+        <circle class="rfg" id="ringFg" cx="150" cy="150" r="130"></circle>
+      </svg>
+      <div class="num" id="num">0</div>
+      <div class="unit" id="unit">次</div>
+      <div class="gamebox" id="gameBox">
+        <div class="gholes" id="gHoles"></div>
+        <div class="gfly" id="gFly"></div>
+      </div>
+      <div class="combo" id="combo">🔥 <b>0</b><span>连</span></div>
+      <div class="hint" id="padHint">点这里开始 · 跳时每下点一次</div>
+      <div class="cd" id="cd">3</div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="stRate">0</b><span id="stRateLb">次 / 分钟</span></div>
+    <div class="stat"><b id="stToday">0</b><span>今日</span></div>
+    <div class="stat"><b id="stStreak">0</b><span>连续打卡</span></div>
+    <div class="stat"><b id="stBest">0</b><span>最好成绩</span></div>
+  </div>
+
+  <div class="ops">
+    <div class="btn btn-ghost" id="btnReset">重置</div>
+    <div class="btn btn-main beat" id="btnMain">开始</div>
+  </div>
+</div>
+
+<!-- 成绩 -->
+<div class="sheet" id="sheetResult">
+  <div class="sheet-box">
+    <div class="sheet-h"><h3 id="rsTitle">本次成绩</h3><div class="x" data-close="1">✕</div></div>
+    <div class="result-main">
+      <div class="big"><span id="rsCount">0</span><small id="rsUnit">次</small></div>
+      <div class="sub" id="rsSub"></div>
+      <div class="kcal" id="rsKcal"></div>
+    </div>
+    <div class="row2">
+      <div class="kv"><b id="rsRate">0</b><span id="rsRateLb">次/分钟</span></div>
+      <div class="kv"><b id="rsTime">00:00</b><span>用时</span></div>
+      <div class="kv"><b id="rsGoal">0</b><span>今日进度</span></div>
+    </div>
+    <div class="ops" style="padding:16px 0 0;">
+      <div class="btn btn-ghost" id="btnAgain">再跳一组</div>
+      <div class="btn btn-main" data-close="1">完成</div>
+    </div>
+  </div>
+</div>
+
+<!-- 记录 -->
+<div class="sheet" id="sheetRec">
+  <div class="sheet-box">
+    <div class="sheet-h"><h3>训练记录</h3><div class="x" data-close="2">✕</div></div>
+    <div class="row2" style="margin-bottom:12px;">
+      <div class="kv"><b id="hcToday">0</b><span>今日总次数</span></div>
+      <div class="kv"><b id="hcStreak">0</b><span>连续打卡</span></div>
+      <div class="kv"><b id="hcTotal">0</b><span>累计次数</span></div>
+    </div>
+    <div class="sec-h" style="margin-top:4px;">近 7 天</div>
+    <div class="wkchart" id="wkChart"></div>
+    <div class="row2" style="margin-top:10px;">
+      <div class="kv"><b id="scTime">0</b><span>累计时长</span></div>
+      <div class="kv"><b id="scAvg">0</b><span>平均次/分</span></div>
+      <div class="kv"><b id="scDays">0</b><span>训练天数</span></div>
+    </div>
+    <div class="sec-h">个人最佳</div>
+    <div class="prgrid" id="prGrid"></div>
+    <div class="sec-h">成就 <span id="achCount" style="font-size:11px;color:#8b93a7;font-weight:400;"></span></div>
+    <div class="achwall" id="achWall"></div>
+    <div class="sec-h">最近记录</div>
+    <div class="rec" id="recList"></div>
+    <div class="bakrow">
+      <button class="bak" id="btnExport">⬇ 导出备份</button>
+      <button class="bak" id="btnImport">⬆ 导入备份</button>
+      <input type="file" id="fileImp" accept=".json,application/json" hidden>
+    </div>
+    <button class="clear" id="btnClear">清空全部记录</button>
+    <div class="tips" id="recTips" style="margin-bottom:10px;">打卡规则：当天有成绩就算打卡，连续几天都练会累计「连续打卡」；跳满每日目标只影响首页那个进度环。</div>
+  </div>
+</div>
+
+<!-- 间歇训练 -->
+<div class="sheet" id="sheetHiit">
+  <div class="sheet-box">
+    <div class="sheet-h"><h3>间歇训练</h3><div class="x" data-close="5">✕</div></div>
+    <div class="set-row col">
+      <div><div class="name">跳多久</div><div class="desc">每轮连续跳的时间，跳的时候就全力</div></div>
+      <div class="segs" id="segHw">
+        <div class="seg" data-v="20">20 秒</div>
+        <div class="seg on" data-v="30">30 秒</div>
+        <div class="seg" data-v="45">45 秒</div>
+      </div>
+    </div>
+    <div class="set-row">
+      <div><div class="name">歇多久</div><div class="desc">原地踏步、深呼吸，别坐下</div></div>
+      <div class="segs" id="segHr">
+        <div class="seg on" data-v="15">15 秒</div>
+        <div class="seg" data-v="20">20 秒</div>
+        <div class="seg" data-v="30">30 秒</div>
+      </div>
+    </div>
+    <div class="set-row">
+      <div><div class="name">几轮</div><div class="desc">一轮 = 跳一次 + 歇一次</div></div>
+      <div class="segs" id="segHn">
+        <div class="seg" data-v="4">4 轮</div>
+        <div class="seg on" data-v="6">6 轮</div>
+        <div class="seg" data-v="8">8 轮</div>
+      </div>
+    </div>
+    <button class="bigbtn" id="btnHiitStart">开始间歇训练</button>
+    <div class="tips">跳的时候全力、歇的时候把气喘匀，比一直匀速跳更能练体能。跳完自动进休息，歇完自动开下一轮，全程语音报。</div>
+  </div>
+</div>
+
+<!-- 亲子对战 -->
+<div class="sheet" id="sheetVS">
+  <div class="sheet-box">
+    <div class="sheet-h"><h3>亲子对战</h3><div class="x" data-close="6">✕</div></div>
+    <div class="set-row col">
+      <div><div class="name">每人跳多久</div><div class="desc">两人轮流，中间自动提示换人</div></div>
+      <div class="segs" id="segVt">
+        <div class="seg" data-v="30">30 秒</div>
+        <div class="seg on" data-v="45">45 秒</div>
+        <div class="seg" data-v="60">60 秒</div>
+      </div>
+    </div>
+    <button class="bigbtn" id="btnVsStart">开始对战</button>
+    <div class="tips">先 A 跳，时间到自动提示换人，8 秒后 B 接着跳。两人用同一个摄像头轮流，比谁在一局里跳得多。</div>
+  </div>
+</div>
+
+<!-- 趣运动 -->
+<div class="sheet" id="sheetGame">
+  <div class="sheet-box">
+    <div class="sheet-h"><h3>趣运动</h3><div class="x" data-close="7">✕</div></div>
+    <div class="gcards" id="gCards">
+      <div class="gcard on" data-g="mole">
+        <div class="gico">🔨</div>
+        <div class="gt">打地鼠</div>
+        <div class="gd">冒头就敲，跳一下敲一只</div>
+      </div>
+      <div class="gcard" data-g="fruit">
+        <div class="gico">🍉</div>
+        <div class="gt">切水果</div>
+        <div class="gd">水果飞上来，跳一下切一刀</div>
+      </div>
+    </div>
+    <div class="gbest" id="gBest"></div>
+    <div class="set-row col">
+      <div><div class="name">玩多久</div><div class="desc">到点自动结算得分</div></div>
+      <div class="segs" id="segGt">
+        <div class="seg" data-v="30">30 秒</div>
+        <div class="seg on" data-v="60">60 秒</div>
+        <div class="seg" data-v="90">90 秒</div>
+      </div>
+    </div>
+    <button class="bigbtn" id="btnGameStart">开始玩</button>
+    <div class="tips">照样是跳一下记一次，只不过每跳一下还能顺手敲掉一只地鼠或切开一个水果。摄像头识别和手动点按都能玩。</div>
+  </div>
+</div>
+
+<!-- 追高训练 -->
+<div class="sheet" id="sheetTall">
+  <div class="sheet-box">
+    <div class="sheet-h"><h3>追高训练</h3><div class="x" data-close="4">✕</div></div>
+
+    <div class="set-row col">
+      <div><div class="name">训练方案</div><div class="desc">跳完一组歇一下，再跳下一组</div></div>
+      <div class="segs" id="segPlan">
+        <div class="seg" data-i="0">入门 3×100</div>
+        <div class="seg on" data-i="1">标准 5×150</div>
+        <div class="seg" data-i="2">进阶 6×200</div>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="name">组间休息</div><div class="desc">休息时做小腿拉伸或摸高</div></div>
+      <div class="segs" id="segRest">
+        <div class="seg" data-v="20">20 秒</div>
+        <div class="seg on" data-v="30">30 秒</div>
+        <div class="seg" data-v="45">45 秒</div>
+      </div>
+    </div>
+
+    <button class="bigbtn" id="btnPlanStart">开始追高训练</button>
+    <div class="tips" style="margin-top:8px;">一组跳完会自动进入休息倒计时，休息结束自动开始下一组，全程语音提示。</div>
+
+    <div class="sec-h">身高记录</div>
+    <div class="heightrow">
+      <input id="hInput" type="number" inputmode="decimal" step="0.1" min="50" max="210" placeholder="今天量到的身高（cm）">
+      <button id="btnHSave">记录</button>
+    </div>
+    <div class="hvchart" id="hvChart"></div>
+    <div class="hlist" id="hList"></div>
+
+    <div class="tips">
+      追高小贴士（是生活习惯建议，不是医疗诊断）：<br>
+      ① 跳绳每天 30–45 分钟，分 5 组左右，组间歇 20–30 秒，别一口气硬撑；<br>
+      ② 每天摸高 3 组 × 10 次，跳起去够高处，落地轻一点；<br>
+      ③ 跳完拉伸小腿、大腿后侧各 30 秒，腿不酸才能天天跳；<br>
+      ④ 21:30 前睡觉，深睡眠是生长激素分泌高峰，晚睡比少跳更伤长高；<br>
+      ⑤ 每天奶 500ml + 一个蛋 + 一点瘦肉，少喝含糖饮料；<br>
+      ⑥ 一年长高不足 5cm，建议去儿保科查骨龄，别只靠加量跳绳。
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- 设置 -->
+<div class="sheet" id="sheetSet">
+  <div class="sheet-box">
+    <div class="sheet-h"><h3>设置</h3><div class="x" data-close="3">✕</div></div>
+
+    <div class="set-row col">
+      <div><div class="name">每日目标</div><div class="desc">今天跳到这个数就算打卡</div></div>
+      <div class="segs" id="segGoal">
+        <div class="seg" data-v="500">500</div>
+        <div class="seg" data-v="800">800</div>
+        <div class="seg on" data-v="1000">1000</div>
+        <div class="seg" data-v="1500">1500</div>
+        <div class="seg" data-v="2000">2000</div>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="name">语音报数</div><div class="desc">每 20 次报一声，结算时报成绩</div></div>
+      <div class="sw" id="swVoice"><i></i></div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="name">节拍器</div><div class="desc">按节拍起跳，帮孩子稳住节奏</div></div>
+      <div class="sw" id="swBeat"><i></i></div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="name">节拍速度</div><div class="desc">每分钟多少次</div></div>
+      <div class="stepper">
+        <button id="bpmMinus">−</button><b id="bpmVal">140</b><button id="bpmPlus">+</button>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="name">识别灵敏度</div><div class="desc">不计数就调高，误计数就调低</div></div>
+      <div class="segs" id="segSens">
+        <div class="seg" data-v="0">低</div>
+        <div class="seg on" data-v="1">中</div>
+        <div class="seg" data-v="2">高</div>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="name">提示音</div><div class="desc">计数音、倒计时、结算音</div></div>
+      <div class="sw" id="swSound"><i></i></div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="name">体重（kg）</div><div class="desc">只用来估消耗，不影响计数</div></div>
+      <div class="stepper">
+        <button id="wtMinus">−</button><b id="wtVal">40</b><button id="wtPlus">+</button>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="name">户外高对比</div><div class="desc">太阳下屏幕看不清时打开，字更大更亮</div></div>
+      <div class="sw" id="swBoost"><i></i></div>
+    </div>
+
+    <div class="notice">
+      摄像头画面只在这台设备的浏览器里处理，不录、不存、不上传。<br>
+      iPhone / iPad 上浏览器要用摄像头，页面必须通过 <b>https</b> 打开（本地文件会被系统拦住）；电脑上直接双击本文件就能用。<br>
+      跳绳期间建议把手机「设置 → 显示与亮度 → 自动锁定 → 永不」，不然屏幕会黑、计时会中断。
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'tttz_offline_v1';
+
+  /* ================= 存储 ================= */
+  var cfg = {
+    sound: true, voice: true, beat: false, bpm: 140,
+    goal: 1000, sens: 1, source: 'camera', records: [],
+    planIndex: 1, rest: 30, heights: [], ach: [],
+    hiitW: 30, hiitR: 15, hiitN: 6, vsT: 45, boost: false, weight: 40,
+    gameType: 'mole', gameT: 60, gameBest: { mole: 0, fruit: 0 }
+  };
+  // 存储和备份文件都可能被人手改/被旧版本写坏：一条 null 或 count:"abc" 就足够
+  // 让 daySumMap 里的 0 + undefined 变成 NaN，整页统计全变 NaN、渲染直接抛错
+  function cleanRecords(list) {
+    var out = [];
+    if (!list || !list.length) { return out; }
+    var OKM = { free: 1, timed: 1, plan: 1, hiit: 1, vs: 1, game: 1 };
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (!r || typeof r !== 'object') { continue; }
+      var c = Math.round(Number(r.count));
+      var t = Number(r.t);
+      if (!isFinite(c) || c < 0 || c > 100000) { continue; }
+      if (!isFinite(t) || t < 1.5e12 || t > Date.now() + 86400000) { continue; }
+      var d = Math.round(Number(r.dur));
+      out.push({
+        t: t,
+        mode: OKM[r.mode] ? r.mode : 'free',
+        dur: !isFinite(d) ? 0 : Math.min(86400, Math.max(0, d)),
+        count: c,
+        rate: Math.min(400, Math.max(0, Math.round(Number(r.rate)) || 0)),
+        src: r.src === 'cam' ? 'cam' : 'tap',
+        combo: Math.max(0, Math.round(Number(r.combo)) || 0),
+        plan: r.plan && typeof r.plan === 'object' ? r.plan : undefined,
+        hiit: r.hiit && typeof r.hiit === 'object' ? r.hiit : undefined,
+        vs: r.vs && typeof r.vs === 'object' ? r.vs : undefined,
+        game: r.game && typeof r.game === 'object' ? r.game : undefined
+      });
+    }
+    out.sort(function (a, b) { return b.t - a.t; });
+    return out.slice(0, 200);
+  }
+
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o) {
+        if (o.sound === false) { cfg.sound = false; }
+        if (typeof o.voice === 'boolean') { cfg.voice = o.voice; }
+        if (o.beat === true) { cfg.beat = true; }
+        if (o.bpm) { cfg.bpm = o.bpm; }
+        if (o.goal) { cfg.goal = o.goal; }
+        if (typeof o.sens === 'number') { cfg.sens = o.sens; }
+        if (o.source === 'camera') { cfg.source = 'camera'; }
+        if (typeof o.planIndex === 'number') { cfg.planIndex = o.planIndex; }
+        if (o.rest) { cfg.rest = o.rest; }
+        if (o.hiitW) { cfg.hiitW = o.hiitW; }
+        if (o.hiitR) { cfg.hiitR = o.hiitR; }
+        if (o.hiitN) { cfg.hiitN = o.hiitN; }
+        if (o.vsT) { cfg.vsT = o.vsT; }
+        if (o.boost === true) { cfg.boost = true; }
+        if (o.weight) { cfg.weight = +o.weight; }
+        if (o.gameType === 'mole' || o.gameType === 'fruit') { cfg.gameType = o.gameType; }
+        if (o.gameT) { cfg.gameT = +o.gameT; }
+        if (o.gameBest && typeof o.gameBest === 'object') {
+          cfg.gameBest = { mole: +o.gameBest.mole || 0, fruit: +o.gameBest.fruit || 0 };
+        }
+        if (o.ach && o.ach.length) { cfg.ach = o.ach.filter(function (x) { return typeof x === 'string'; }); }
+        if (o.heights && o.heights.length) {
+          // 只接受形如 {t:数字, cm:数字} 的项；别让一条坏数据把整页脚本打断
+          cfg.heights = o.heights.filter(function (h) {
+            return h && isFinite(h.cm) && h.cm > 30 && h.cm < 250;
+          }).map(function (h) { return { t: +h.t || 0, cm: +h.cm }; });
+        }
+        if (o.records && o.records.length) { cfg.records = cleanRecords(o.records); }
+      }
+    }
+  } catch (e) {}
+  // 存储里的老值/被手改的值可能不在面板档位里，面板会一个都不高亮，点开始又跑出怪时长
+  (function clampCfg() {
+    function pick(v, list, def) { return list.indexOf(+v) >= 0 ? +v : def; }
+    cfg.hiitW = pick(cfg.hiitW, [20, 30, 45], 30);
+    cfg.hiitR = pick(cfg.hiitR, [15, 20, 30], 15);
+    cfg.hiitN = pick(cfg.hiitN, [4, 6, 8], 6);
+    cfg.vsT = pick(cfg.vsT, [30, 45, 60], 45);
+    cfg.weight = Math.min(90, Math.max(20, +cfg.weight || 40));
+    cfg.gameT = pick(cfg.gameT, [30, 60, 90], 60);
+    if (cfg.gameType !== 'fruit') { cfg.gameType = 'mole'; }
+  })();
+  function saveCfg() {
+    try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  /* ================= 日期 / 统计 ================= */
+  function dayKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function daySumMap() {
+    var m = {};
+    for (var i = 0; i < cfg.records.length; i++) {
+      var k = dayKey(cfg.records[i].t);
+      m[k] = (m[k] || 0) + cfg.records[i].count;
+    }
+    return m;
+  }
+  function todaySum() {
+    var m = daySumMap();
+    return m[dayKey(Date.now())] || 0;
+  }
+  // 打卡 = 这天练过；以前用"跳满每日目标"算，目标设 1000 时孩子跳 200 次也永远显示 0 天，
+  // 看着像坏了。达标率交给首页那个进度环，连续天数只看有没有练。
+  function streakDays() {
+    var m = daySumMap(), n = 0, d = new Date();
+    for (var i = 0; i < 400; i++) {
+      var v = m[dayKey(d.getTime())] || 0;
+      if (v > 0) { n++; }
+      else if (i > 0) { break; }
+      d.setDate(d.getDate() - 1);
+    }
+    return n;
+  }
+  function bestCount() {
+    var b = 0;
+    for (var i = 0; i < cfg.records.length; i++) { if (cfg.records[i].count > b) { b = cfg.records[i].count; } }
+    return b;
+  }
+  function totalCount() {
+    var t = 0;
+    for (var i = 0; i < cfg.records.length; i++) { t += cfg.records[i].count; }
+    return t;
+  }
+
+  /* ================= 声音 ================= */
+  var ac = null;
+  function ensureAudio() {
+    if (!ac) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (C) { try { ac = new C(); } catch (e) { ac = null; } }
+    }
+    if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+  }
+  function tone(freq, dur, type, vol, delay) {
+    if (!cfg.sound || !ac) { return; }
+    try {
+      var t0 = ac.currentTime + (delay || 0);
+      var osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol || 0.18, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (dur || 0.1));
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + (dur || 0.1) + 0.06);
+    } catch (e) {}
+  }
+
+  /* ================= 语音 ================= */
+  // 安卓 APK 里 WebView 没有 speechSynthesis，改走原生 TTS 桥；网页版还是走浏览器
+  var canSpeak = !!(window.NativeTTS) || !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+  function speak(text) {
+    if (!cfg.voice || !canSpeak) { return; }
+    if (window.NativeTTS) {
+      try { window.NativeTTS.speak(String(text)); } catch (e0) {}
+      return;
+    }
+    try {
+      // 报数是每 20 次一条，说话速度跟不上就会排队；iOS 上队列能积到十几秒后还在念"180"。
+      // 只保留最新一条：旧报数没有信息价值，压掉才能保证听到的是当前次数。
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 1.05;
+      u.pitch = 1.1;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function speakStop() {
+    if (window.NativeTTS) { try { window.NativeTTS.stop(); } catch (e0) {} return; }
+    try { if (canSpeak) { window.speechSynthesis.cancel(); } } catch (e) {}
+  }
+
+  /* ================= 追高计划 ================= */
+  var PLANS = [
+    { groups: 3, per: 100 },
+    { groups: 5, per: 150 },
+    { groups: 6, per: 200 }
+  ];
+  var P = { groups: 5, per: 150, rest: 30, gi: 0, gcount: 0, phase: 'work', restLeft: 0, restUntil: 0 };
+
+  /* 间歇：按时间切「跳 / 歇」，和追高的按次数切是两套东西，单独一份状态 */
+  var H = { work: 30, rest: 15, rounds: 6, ri: 0, phase: 'work', until: 0, left: 0 };
+  /* 对战：两人轮流，各自累计；中间 8 秒换人 */
+  var V = { per: 45, turn: 0, a: 0, b: 0, phase: 'work', until: 0, left: 0 };
+  var VS_GAP = 8;
+
+  /* ================= 趣运动 ================= */
+  var G = {
+    type: 'mole', on: false, score: 0, hits: 0, miss: 0, cur: -1,
+    popTm: 0, fruitTm: 0, lowTm: 0, holes: [], frt: [], combo: 0, lastHit: 0
+  };
+  function gBuildHoles() {
+    var box = $('gHoles');
+    if (box.children.length) { G.holes = [].slice.call(box.children); return; }
+    var html = '';
+    for (var i = 0; i < 9; i++) {
+      html += '<div class="ghole"><span class="star">✦</span>'
+        + '<div class="mole"><i class="mear ml"></i><i class="mear mr"></i>'
+        + '<i class="meye ml"></i><i class="meye mr"></i><i class="mnose"></i><i class="mmouth"></i></div></div>';
+    }
+    box.innerHTML = html;
+    G.holes = [].slice.call(box.children);
+  }
+  // 冒字：+16 之类，绑在被敲的元素上方
+  function gFloat(el, txt, big) {
+    var box = $('gameBox');
+    if (!box || !el) { return; }
+    var r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    var d = document.createElement('div');
+    d.className = 'gflt' + (big ? ' big' : '');
+    d.textContent = txt;
+    d.style.left = (r.left - b.left + r.width / 2) + 'px';
+    d.style.top = (r.top - b.top + r.height * 0.22) + 'px';
+    box.appendChild(d);
+    setTimeout(function () { if (d.parentNode) { d.parentNode.removeChild(d); } }, 860);
+  }
+  function gJuice(el, n) {
+    var box = $('gameBox');
+    if (!box || !el) { return; }
+    var r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), i;
+    for (i = 0; i < n; i++) {
+      var d = document.createElement('div');
+      d.className = 'juice';
+      d.style.left = (r.left - b.left + r.width / 2) + 'px';
+      d.style.top = (r.top - b.top + r.height / 2) + 'px';
+      d.style.setProperty('--dx', (Math.random() * 60 - 30).toFixed(1) + 'px');
+      d.style.setProperty('--dy', (-16 - Math.random() * 26).toFixed(1) + 'px');
+      box.appendChild(d);
+      (function (node) { setTimeout(function () { if (node.parentNode) { node.parentNode.removeChild(node); } }, 540); })(d);
+    }
+  }
+  // 给"最靠近地面"的那颗水果打光：告诉玩家跳一下该切哪个
+  function gMarkLow() {
+    if (!G.on || G.type !== 'fruit') { return; }
+    var low = null, lt = -1, i, r;
+    for (i = 0; i < G.frt.length; i++) {
+      r = G.frt[i].getBoundingClientRect();
+      if (r.top > lt) { lt = r.top; low = G.frt[i]; }
+    }
+    for (i = 0; i < G.frt.length; i++) {
+      if (G.frt[i] === low) { G.frt[i].classList.add('low'); }
+      else { G.frt[i].classList.remove('low'); }
+    }
+  }
+  function gHideAll() {
+    for (var i = 0; i < G.holes.length; i++) { G.holes[i].classList.remove('up', 'hit'); }
+    G.cur = -1;
+  }
+  function gPop() {
+    if (!G.on || S.state !== 'running') { return; }
+    gHideAll();
+    var i = Math.floor(Math.random() * 9);
+    // 别连续两次同一只，看着像卡住
+    for (var k = 0; k < 4 && i === G.cur; k++) { i = Math.floor(Math.random() * 9); }
+    G.cur = i;
+    G.holes[i].classList.add('up');
+    clearTimeout(G.popTm);
+    G.popTm = setTimeout(function () {
+      if (!G.on || S.state !== 'running') { return; }
+      if (G.cur === i) { G.holes[i].classList.remove('up'); G.cur = -1; G.miss++; gRenderHead(); }
+      G.popTm = setTimeout(gPop, 380 + Math.random() * 420);
+    }, 760 + Math.random() * 520);
+  }
+  var FRUITS = ['🍉', '🍎', '🍊', '🍇', '🍓', '🍍', '🥝'];
+  function gFruit() {
+    if (!G.on || S.state !== 'running') { return; }
+    if (S.state === 'running' && G.frt.length < 4) {
+      var el = document.createElement('div');
+      el.className = 'frt';
+      el.textContent = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+      el.style.left = (12 + Math.random() * 68) + '%';
+      el.style.transform = 'translateY(0)';
+      $('gFly').appendChild(el);
+      G.frt.push(el);
+      // 下一帧再给终点，transition 才会动
+      requestAnimationFrame(function () {
+        el.style.transform = 'translateY(-' + (300 + Math.random() * 70) + 'px)';
+      });
+      setTimeout(function () {
+        if (el.parentNode) { el.parentNode.removeChild(el); }
+        var ix = G.frt.indexOf(el); if (ix >= 0) { G.frt.splice(ix, 1); }
+      }, 2500);
+    }
+    G.fruitTm = setTimeout(gFruit, 520 + Math.random() * 320);
+  }
+  function gRenderHead() {
+    render();
+  }
+  function gReset() {
+    G.on = false; G.score = 0; G.hits = 0; G.miss = 0; G.cur = -1; G.combo = 0; G.lastHit = 0;
+    clearTimeout(G.popTm); clearTimeout(G.fruitTm);
+    $('padInner').classList.remove('playing');
+    $('gameBox').classList.remove('on'); $('gFly').classList.remove('on');
+    gHideAll();
+    var f = $('gFly'); while (f.firstChild) { f.removeChild(f.firstChild); }
+    G.frt = [];
+  }
+  function gStart(type) {
+    gReset();
+    G.type = type;
+    G.on = true;
+    var box = $('gameBox');
+    $('gHoles').style.display = (type === 'mole') ? 'grid' : 'none';
+    $('gFly').classList[type === 'fruit' ? 'add' : 'remove']('on');
+    box.classList.add('on');
+    $('padInner').classList.add('playing');
+    if (type === 'mole') { gBuildHoles(); }
+    clearInterval(G.lowTm);
+    G.lowTm = setInterval(gMarkLow, 200);
+    gRenderHead();
+  }
+  // 倒计时结束后才真正开始冒头，不然第一只地鼠会被 3-2-1 白耗掉
+  function gRun() {
+    if (!G.on) { return; }
+    clearTimeout(G.popTm); clearTimeout(G.fruitTm);
+    if (G.type === 'mole') { gPop(); } else { gFruit(); }
+  }
+  // 只负责停：结算页背后的圆盘还要显示这一局的得分，清数据交给 gReset
+  function gStop() {
+    G.on = false;
+    clearTimeout(G.popTm); clearTimeout(G.fruitTm); clearInterval(G.lowTm); G.lowTm = 0;
+    $('padInner').classList.remove('playing');
+    $('gameBox').classList.remove('on');
+    $('gFly').classList.remove('on');
+    gHideAll();
+  }
+  function gHit() {
+    if (!G.on || S.state !== 'running') { return; }
+    if (G.type === 'mole') {
+      if (G.cur >= 0 && G.holes[G.cur].classList.contains('up')) {
+        var el = G.holes[G.cur];
+        var mole = el.querySelector('.mole');
+        el.classList.add('hit');
+        el.classList.remove('up');
+        if (mole) { mole.classList.add('ouch'); }
+        G.combo = (performance.now() - G.lastHit < 1400) ? G.combo + 1 : 1;
+        G.lastHit = performance.now();
+        var add = 10 + Math.min(20, Math.floor(G.combo / 3) * 2);
+        G.score += add;
+        gFloat(mole || el, '+' + add, add >= 16);
+        setTimeout(function () { el.classList.remove('hit'); if (mole) { mole.classList.remove('ouch'); } }, 300);
+        G.hits++;
+        G.cur = -1;
+        gRenderHead();
+        tone(1250, 0.06, 'square', 0.14);
+        clearTimeout(G.popTm);
+        G.popTm = setTimeout(gPop, 170);
+      } else {
+        G.miss++;
+        gRenderHead();
+      }
+    } else {
+      if (G.frt.length) {
+        // 挑屏幕上最低的那颗切，跟人眼看到的"最靠近自己"一致
+        var f = G.frt[0], fLow = -1, fi;
+        for (fi = 0; fi < G.frt.length; fi++) {
+          var r = G.frt[fi].getBoundingClientRect();
+          if (r.top > fLow) { fLow = r.top; f = G.frt[fi]; }
+        }
+        G.combo = (performance.now() - G.lastHit < 1400) ? G.combo + 1 : 1;
+        G.lastHit = performance.now();
+        var fa = 10 + Math.min(20, Math.floor(G.combo / 3) * 2);
+        G.score += fa;
+        gFloat(f, '+' + fa, fa >= 16);
+        gJuice(f, 6);
+        f.classList.add('cut');
+        var ix = G.frt.indexOf(f); if (ix >= 0) { G.frt.splice(ix, 1); }
+        setTimeout(function () { if (f.parentNode) { f.parentNode.removeChild(f); } }, 420);
+        G.hits++;
+        gRenderHead();
+        tone(1250, 0.06, 'square', 0.14);
+      } else {
+        G.miss++;
+      }
+    }
+  }
+
+  /* ================= 运行时状态 ================= */
+  var S = {
+    state: 'idle', mode: 'free', duration: 60, count: 0, elapsed: 0, remain: 60,
+    startPerf: 0, raf: 0, lastTick: -1, beatTimer: 0, lastSpeak: 0,
+    combo: 0, comboMax: 0, lastHit: 0,
+    znT: 0, znC: -1, znWarn: 0
+  };
+
+  function fmt(sec) {
+    var s = Math.max(0, Math.ceil(sec)), m = Math.floor(s / 60), r = s % 60;
+    return (m < 10 ? '0' + m : m) + ':' + (r < 10 ? '0' + r : r);
+  }
+  function timeStr(ts) {
+    var d = new Date(ts);
+    function p(n) { return n < 10 ? '0' + n : n; }
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  /* ================= 渲染 ================= */
+  var RING = {el: null, fg: null, on: null, off: -1, low: null};
+  RING.el = document.querySelector('.ring'); RING.fg = document.getElementById('ringFg');
+  var COMBO = {el: null, b: null, k: -1};
+  COMBO.el = document.getElementById('combo'); COMBO.b = COMBO.el ? COMBO.el.querySelector('b') : null;
+  function render() {
+    var isPlan = S.mode === 'plan';
+    var isGame = S.mode === 'game';
+    var big = isPlan ? P.gcount : (isGame ? G.score : S.count);
+    $('num').textContent = big;
+    $('numCam').textContent = big;
+    $('unit').textContent = isPlan ? '本组' : (isGame ? '分' : '次');
+    $('camUnit').textContent = isPlan ? '本组' : (isGame ? '分' : '次');
+
+    // 连击徽章：只在 5 连以上出现，且只在数字变化时写 DOM（render 每帧都在跑）
+    if (COMBO.el) {
+      var showC = (S.state === 'running' || S.state === 'paused') && S.combo >= 5;
+      var ck = showC ? S.combo : 0;
+      if (ck !== COMBO.k) {
+        COMBO.k = ck;
+        COMBO.el.classList[showC ? 'add' : 'remove']('on');
+        if (showC) {
+          COMBO.b.textContent = S.combo;
+          COMBO.el.classList[S.combo >= 20 ? 'add' : 'remove']('hot');
+        }
+      }
+    }
+
+    var lb = $('clockLb'), tEl = $('clockT'), clock = $('clock');
+    if (isPlan) {
+      if (S.state === 'running' && P.phase === 'rest') {
+        lb.textContent = '休息';
+        tEl.textContent = fmt(P.restLeft);
+      } else {
+        lb.textContent = '第 ' + (P.gi + 1) + '/' + P.groups + ' 组';
+        tEl.textContent = fmt(S.elapsed);
+      }
+    } else if (S.mode === 'hiit') {
+      if (S.state === 'running' || S.state === 'paused') {
+        if (H.phase === 'rest') {
+          lb.textContent = '休息 ' + (H.ri + 1) + '/' + H.rounds;
+          tEl.textContent = fmt(Math.max(0, H.left));
+        } else {
+          lb.textContent = '第 ' + (H.ri + 1) + '/' + H.rounds + ' 轮 · 剩';
+          tEl.textContent = fmt(Math.max(0, H.left));
+        }
+      } else {
+        lb.textContent = '间歇 ' + H.rounds + ' 轮';
+        tEl.textContent = fmt(0);
+      }
+    } else if (S.mode === 'vs') {
+      if (S.state === 'running' || S.state === 'paused') {
+        if (V.phase === 'rest') {
+          lb.textContent = '换人 ' + fmt(Math.max(0, V.left));
+          tEl.textContent = 'B';
+        } else {
+          lb.textContent = (V.turn === 0 ? 'A' : 'B') + ' 跳 · 剩';
+          tEl.textContent = fmt(Math.max(0, V.left));
+        }
+      } else {
+        lb.textContent = '每人 ' + V.per + ' 秒';
+        tEl.textContent = 'VS';
+      }
+    } else if (S.mode === 'game') {
+      lb.textContent = '得分 ' + G.score;
+      tEl.textContent = fmt(S.state === 'idle' || S.state === 'finished' ? S.duration : Math.max(0, S.remain));
+    } else if (S.mode === 'free') {
+      lb.textContent = '已用';
+      tEl.textContent = fmt(S.elapsed);
+    } else {
+      lb.textContent = '剩余';
+      tEl.textContent = fmt((S.state === 'idle' || S.state === 'finished') ? S.duration : S.remain);
+    }
+    if (S.mode === 'timed' && S.state === 'running' && S.remain <= 10) { clock.classList.add('low'); }
+    else { clock.classList.remove('low'); }
+
+    // 环：把「还剩多少」画成可见的弧形。限时模式以前只有数字，跑到一半完全看不出进度
+    var ring = RING.el, rc0 = RING.fg;
+    var showRing = (isPlan || S.mode === 'timed' || S.mode === 'hiit' || S.mode === 'vs' || S.mode === 'game');
+    if (showRing !== RING.on) { RING.on = showRing; ring.classList[showRing ? 'remove' : 'add']('hide'); }
+    if (showRing) {
+      var rp, ringLow = false;
+      if (isPlan) {
+        rp = P.per > 0 ? Math.min(1, P.gcount / P.per) : 0;
+      } else if (S.mode === 'hiit') {
+        var tot = (H.phase === 'rest' ? H.rest : H.work) || 1;
+        rp = Math.max(0, Math.min(1, Math.max(0, H.left) / tot));
+        ringLow = (rp > 0 && rp <= 0.18);
+      } else if (S.mode === 'vs') {
+        var tot2 = (V.phase === 'rest' ? VS_GAP : V.per) || 1;
+        rp = Math.max(0, Math.min(1, Math.max(0, V.left) / tot2));
+        ringLow = (rp > 0 && rp <= 0.18);
+      } else if (S.mode === 'timed' && (S.state === 'running' || S.state === 'paused')) {
+        var used = S.elapsed;
+        rp = S.duration > 0 ? Math.max(0, 1 - used / S.duration) : 0;
+        ringLow = (rp > 0 && rp <= 0.18);
+      } else {
+        // 自由跳没有"倒计时"，环就当作今日目标进度用。
+        // 以前这里算 rp=0，环永远是个空圈，哪怕旁边写着"1200/1000"
+        var gv = cfg.goal > 0 ? (todaySum() + liveCnt()) / cfg.goal : 0;
+        rp = Math.min(1, Math.max(0, gv));
+      }
+      var off = Math.round(816.8 * (1 - rp) * 2) / 2;
+      if (off !== RING.off) { RING.off = off; rc0.style.strokeDashoffset = off; }
+      if (ringLow !== RING.low) { RING.low = ringLow; rc0.classList[ringLow ? 'add' : 'remove']('low'); }
+    }
+
+    // 样本太少时速率会爆表（点 2 秒显示 800），分母至少按 2 秒算，并且封顶 400
+    var rate;
+    if (isPlan) {
+      // 追高：大数字是「本组」，速率必须按本组自己的用时算。
+      // 而且休息期间千万不能继续用总用时算——歇 20 秒会让 100 次显示成 380 次/分。
+      // 所以本组结束时把速率定住，休息里显示的就是这一组的成绩。
+      var gt = P.gTime;
+      if (P.phase === 'rest') { gt = P.gRateTime || gt; }
+      var gr = gt > 0.6 ? Math.min(400, Math.round(P.gcount / Math.max(2, gt) * 60)) : 0;
+      if (P.phase === 'rest') { gr = P.gRate || 0; }
+      rate = gr;
+    } else {
+      var rateDen = S.elapsed > 2 ? S.elapsed : 2;
+      rate = S.elapsed > 0.6 ? Math.min(400, Math.round(S.count / rateDen * 60)) : 0;
+    }
+    if (isGame && (S.state === 'running' || S.state === 'paused')) {
+      var tot = G.hits + G.miss;
+      var acc = tot > 0 ? Math.round(G.hits / tot * 100) : 100;
+      $('stRate').textContent = acc;
+      $('stRateLb').textContent = '命中率 %';
+    } else {
+      $('stRate').textContent = rate;
+      $('stRateLb').textContent = '次 / 分钟';
+    }
+    $('camRate').textContent = rate;
+
+    // 自由跳 / 追高中途想收工，原来没有任何结算入口——只能「重置」，数据全丢。
+    // 跑到一半（或暂停）且已经跳了，就把左边那颗按钮变成「结束」，点一下走正常结算。
+    var canEnd = canFinish();
+    var rst = $('btnReset');
+    rst.textContent = canEnd ? '结束' : '重置';
+    rst.className = 'btn btn-ghost' + (canEnd ? ' btn-end' : '');
+
+    var main = $('btnMain');
+    if (S.state === 'running') { main.textContent = '暂停'; main.classList.add('paused'); }
+    else if (S.state === 'paused') { main.textContent = '继续'; main.classList.remove('paused'); }
+    else if (S.state === 'countdown') { main.textContent = '准备…'; main.classList.remove('paused'); }
+    else { main.textContent = '开始'; main.classList.remove('paused'); }
+
+    var hint = $('padHint');
+    if (S.state === 'running' && isPlan) {
+      hint.textContent = P.phase === 'rest'
+        ? '休息中 · 拉伸小腿，马上下一组'
+        : ('本组 ' + P.gcount + '/' + P.per + ' · 跳完自动歇');
+    } else if (S.mode === 'hiit' && (S.state === 'running' || S.state === 'paused')) {
+      var curR = S.count - (H.base || 0);
+      var cntTxt = curR === S.count ? ('共 ' + S.count + ' 次') : ('本轮 ' + curR + ' · 共 ' + S.count + ' 次');
+      hint.textContent = (H.phase === 'rest'
+        ? ('歇一下 · 马上第 ' + (H.ri + 2 > H.rounds ? H.rounds : H.ri + 2) + ' 轮 · ')
+        : '全力跳 · ') + cntTxt;
+    } else if (S.mode === 'vs' && (S.state === 'running' || S.state === 'paused')) {
+      hint.textContent = V.phase === 'rest'
+        ? '换人 · ' + Math.ceil(Math.max(0, V.left)) + ' 秒后 B 开始'
+        : (V.turn === 0 ? 'A 在跳' : 'B 在跳') + ' · 对面 ' + (V.turn === 0 ? 0 : V.a) + ' 次';
+    } else if (isGame && (S.state === 'running' || S.state === 'paused')) {
+      hint.textContent = S.state === 'paused' ? '已暂停，点「继续」'
+        : ((G.type === 'fruit' ? '切中 ' : '敲中 ') + G.hits
+          + (G.miss ? ' · 漏 ' + G.miss : '')
+          + ' · 每下 ' + (10 + Math.min(20, Math.floor(G.combo / 3) * 2)) + ' 分');
+    } else if (S.state === 'running') {
+      hint.textContent = cfg.source === 'camera' ? '跳吧 · 摄像头正在数' : '跳一下，点一下';
+    } else if (S.state === 'paused') { hint.textContent = '已暂停，点「继续」'; }
+    else if (S.state === 'finished') { hint.textContent = '点「开始」再来一组'; }
+    else {
+      hint.textContent = cfg.source === 'camera'
+        ? '点「开始」，先开摄像头对准全身' : '点这里开始 · 跳时每下点一次';
+    }
+
+    var chips = document.querySelectorAll('#modes .chip');
+    for (var i = 0; i < chips.length; i++) {
+      var c = chips[i], m = c.getAttribute('data-mode');
+      var on = (S.mode === 'free' && m === 'free')
+        || (S.mode === 'timed' && m === String(S.duration))
+        || (S.mode === 'plan' && m === 'plan')
+        || (S.mode === 'hiit' && m === 'hiit')
+        || (S.mode === 'vs' && m === 'vs')
+        || (S.mode === 'game' && m === 'game');
+      var cls = 'chip' + (on ? ' on' : '');
+      if (c.className !== cls) { c.className = cls; }
+    }
+
+    var isCam = cfg.source === 'camera';
+    $('srcCam').className = 'src' + (isCam ? ' on' : '');
+    $('srcTap').className = 'src' + (isCam ? '' : ' on');
+    var miniCam = isCam && isGame && (S.state === 'running' || S.state === 'paused');
+    $('camCard').className = 'camcard' + (isCam ? '' : ' hide') + (miniCam ? ' mini' : '');
+    var hidePad = isCam && !(S.mode === 'game' && (S.state === 'running' || S.state === 'paused'));
+    $('padInner').classList[hidePad ? 'add' : 'remove']('hide');
+    $('padInner').classList[(isCam && !hidePad) ? 'add' : 'remove']('ghost');
+    $('btnFlip').style.visibility = isCam ? 'visible' : 'hidden';
+  }
+
+  /* 面板类统计（只在数据变化时刷新，避免每帧遍历） */
+  // 跑动中的次数还没写进记录，但界面上得算进去，否则跳到一半"今日 0、目标 0/1000"
+  function liveCnt() { return (S.state === 'running' || S.state === 'paused') ? S.count : 0; }
+  /* ================= 成就 ================= */
+  // 门槛都按“真实能用”的尺度定：孩子第一次跳、家长第一次陪练，头一周就能拿到三四个，
+  // 后面几个要练上一两个月。全部挂在 finish() 之后统一算，不影响识别循环。
+  var ACH = [
+    { id: 'first', ic: '🌱', nm: '第一跳', d: '完成第一次训练', ok: function (t) { return t.recs >= 1; } },
+    { id: 'c100', ic: '🔥', nm: '一百下', d: '累计 100 次', ok: function (t) { return t.total >= 100; } },
+    { id: 'c1000', ic: '⚡', nm: '一千下', d: '累计 1000 次', ok: function (t) { return t.total >= 1000; } },
+    { id: 'c5000', ic: '🚀', nm: '五千下', d: '累计 5000 次', ok: function (t) { return t.total >= 5000; } },
+    { id: 'c20000', ic: '👑', nm: '两万下', d: '累计 20000 次', ok: function (t) { return t.total >= 20000; } },
+    { id: 'day', ic: '🎯', nm: '今日达标', d: '单日跳到目标数', ok: function (t) { return t.today >= cfg.goal; } },
+    { id: 's3', ic: '🌟', nm: '连跳三天', d: '连续 3 天达标', ok: function (t) { return t.streak >= 3; } },
+    { id: 's7', ic: '🏆', nm: '连跳七天', d: '连续 7 天达标', ok: function (t) { return t.streak >= 7; } },
+    { id: 'r200', ic: '💨', nm: '两百速', d: '单次 200 次/分以上', ok: function (t) { return t.bestRate >= 200; } },
+    { id: 'm10', ic: '⌛', nm: '十分钟', d: '单次跳满 10 分钟', ok: function (t) { return t.bestDur >= 600; } }
+  ];
+  function achState() {
+    var total = 0, bestRate = 0, bestDur = 0, recs = 0, i, r;
+    for (i = 0; i < cfg.records.length; i++) {
+      r = cfg.records[i];
+      // 趣运动的对局不算跳绳记录：不打「第一跳/累计/十分钟」这些成就的主意
+      if (r.game) { continue; }
+      recs++;
+      total += r.count || 0;
+      if ((r.rate || 0) > bestRate && (r.dur || 0) >= 8) { bestRate = r.rate; }
+      if ((r.dur || 0) > bestDur) { bestDur = r.dur; }
+    }
+    return {
+      total: total, recs: recs, today: todaySum(),
+      streak: streakDays(), bestRate: bestRate, bestDur: bestDur
+    };
+  }
+  function checkAch(silent) {
+    var t = achState(), fresh = [], i;
+    for (i = 0; i < ACH.length; i++) {
+      if (cfg.ach.indexOf(ACH[i].id) < 0 && ACH[i].ok(t)) {
+        cfg.ach.push(ACH[i].id);
+        fresh.push(ACH[i]);
+      }
+    }
+    if (fresh.length) {
+      saveCfg();
+      if (!silent) {
+        // 一局常常同时解锁好几个，只念第一个等于把其余的吞了
+        var names = [];
+        for (var k = 0; k < fresh.length; k++) { names.push(fresh[k].nm); }
+        var msg = fresh.length > 1
+          ? ('🏅 一次解锁 ' + fresh.length + ' 个成就：' + names.join('、'))
+          : ('🏅 解锁成就：' + fresh[0].nm + '（' + fresh[0].d + '）');
+        tone(1046, 0.12, 'sine', 0.2);
+        tone(1318, 0.2, 'sine', 0.2, 0.12);
+        setTimeout(function () { toast(msg); }, 320);
+        if (cfg.voice) { setTimeout(function () { speak('解锁成就，' + names.join('，')); }, 620); }
+      }
+    }
+    return fresh;
+  }
+
+  /* ================= 近 7 天 ================= */
+  function weekBars() {
+    var m = daySumMap(), out = [], i, d;
+    for (i = 6; i >= 0; i--) {
+      d = new Date(); d.setDate(d.getDate() - i);
+      var k = dayKey(d.getTime());
+      out.push({
+        k: k, sum: m[k] || 0,
+        lb: (d.getMonth() + 1) + '/' + d.getDate(),
+        dw: '日一二三四五六'.charAt(d.getDay()),
+        today: i === 0
+      });
+    }
+    return out;
+  }
+
+  function updateDash() {
+    var today = todaySum() + liveCnt();
+    $('stToday').textContent = today;
+    $('stStreak').textContent = streakDays();
+    $('stBest').textContent = bestCount();
+    $('goalNow').textContent = today;
+    $('goalAll').textContent = '/' + cfg.goal;
+    $('goalArc').setAttribute('stroke-dashoffset', String(72.26 * (1 - Math.min(1, today / cfg.goal))));
+  }
+
+  /* ================= 节拍器 ================= */
+  function startBeat() {
+    stopBeat();
+    if (!cfg.beat) { return; }
+    var iv = Math.round(60000 / cfg.bpm);
+    S.beatTimer = setInterval(function () {
+      if (S.state !== 'running') { return; }
+      tone(1500, 0.05, 'square', 0.09);
+      var b = $('btnMain');
+      b.classList.add('beat');
+      setTimeout(function () { b.classList.remove('beat'); }, Math.max(90, iv * 0.35));
+    }, iv);
+  }
+  function stopBeat() {
+    if (S.beatTimer) { clearInterval(S.beatTimer); S.beatTimer = 0; }
+    $('btnMain').classList.remove('beat');
+  }
+
+  /* ================= 计数 ================= */
+  function addCount(fromCam) {
+    if (S.state !== 'running') { return; }
+    if (S.mode === 'plan' && P.phase !== 'work') { return; }
+    // 游戏里的每一次跳动只算游戏输入，不写进跳绳次数/今日进度/卡路里
+    if (S.mode === 'game') { gHit(); return; }
+    S.count++;
+    // 连击：两次计数间隔超过 900ms 就算断了重新起算
+    var nowH = performance.now();
+    S.combo = (nowH - S.lastHit < 900) ? S.combo + 1 : 1;
+    S.lastHit = nowH;
+    if (S.combo > S.comboMax) { S.comboMax = S.combo; }
+    if (S.mode === 'plan') { P.gcount++; }
+    render();
+    updateDash();
+    if (!fromCam) {
+      var pad = $('padInner');
+      pad.classList.add('hit');
+      setTimeout(function () { pad.classList.remove('hit'); }, 100);
+    } else {
+      var cc = $('camCard');
+      cc.classList.add('flash');
+      setTimeout(function () { cc.classList.remove('flash'); }, 90);
+    }
+    tone(880 + (S.count % 5) * 40, 0.045, 'triangle', 0.05);
+    if (navigator.vibrate) { navigator.vibrate(8); }
+    if (S.count % 100 === 0) {
+      tone(1320, 0.2, 'sine', 0.2);
+      setTimeout(function () { tone(1560, 0.24, 'sine', 0.2); }, 130);
+    }
+    if (cfg.voice && S.count % 20 === 0 && S.count !== S.lastSpeak) {
+      S.lastSpeak = S.count;
+      speak(String(S.count));
+    }
+    if (S.mode === 'plan' && P.gcount >= P.per) { groupDone(); }
+  }
+
+  function groupDone() {
+    var done = P.gi + 1;
+    // 先把这一组的速率定住，休息里显示的就是这组成绩，不再随时间下滑
+    P.gRate = Math.min(400, Math.round(P.gcount / Math.max(2, P.gTime) * 60));
+    tone(1046, 0.18, 'sine', 0.25);
+    if (done >= P.groups) { finish(); return; }
+    P.phase = 'rest';
+    P.restLeft = P.rest;
+    P.restUntil = performance.now() + P.rest * 1000;
+    stopBeat();          // 休息就静音，节拍器在休息里还"哒哒哒"等于催人接着跳
+    render();
+    speak('第' + done + '组完成，休息' + P.rest + '秒');
+    tone(660, 0.12, 'square', 0.12);
+  }
+
+  /* ================= 摄像头识别 ================= */
+  var cam = {
+    stream: null, live: false, raf: 0, lastProc: 0, facing: 'user',
+    canvas: null, ctx: null, W: 128, H: 96, rows: null,
+    pending: false, wtries: 0, waitCam: false
+  };
+  var SENS = [
+    { thr: 1.0 },
+    { thr: 0.7 },
+    { thr: 0.7 }
+  ];
+
+  /* ==== 识别核心开始（纯函数，可离线单测） ==== */
+  // 思路：把画面压成 80 条横向亮度剖面，逐帧用“整体上下位移量（±9 行互相关）”估出人跳的位移，
+  // 积分成位置曲线，扣掉慢漂移得到振动信号，在波谷反转处计一跳。
+  function createJumpCounter(opt) {
+    opt = opt || {};
+    var MAXK = opt.maxk === undefined ? 12 : opt.maxk;
+    var CONF = opt.conf === undefined ? 0.14 : opt.conf;
+    var ALPHA = opt.alpha === undefined ? 0.9 : opt.alpha;
+    var EPS = opt.eps === undefined ? 0.55 : opt.eps;
+    var GAP = opt.gap === undefined ? 130 : opt.gap;
+    var prev = null, cur = null, pos = 0, slow = null, dir = 0, ext = null, lastCnt = -1e9, hpS = null, ampNow = 0, armed = true, extAtCnt = 0, peakSince = 0;
+    var mov = 0, KF = 0.22, kAcc = 0;
+    var KBUF = 26;
+    var costBuf = new Float64Array(2 * KBUF + 1);
+    var lowRun = 0;
+    function blank(N) { var a = new Float64Array(N); return a; }
+    return {
+      reset: function () { prev = null; cur = null; pos = 0; slow = null; dir = 0; ext = null; lastCnt = -1e9; hpS = null; ampNow = 0; lowRun = 0; mov = 0; kAcc = 0; armed = true; extAtCnt = 0; peakSince = 0; },
+      amp: function () { return ampNow; },  // 近 1 秒的峰值幅度，别让它随波形闪到 0
+      feed: function (prof, t, thr, dtms) {
+        var N = prof.length, i, j, kk, c, c0, bestK, bestC, dl;
+        if (!cur || cur.length !== N) { prev = null; cur = blank(N); }
+        // 3 点行平滑 + 去整帧均值（抗单行噪声与整体明暗闪烁）
+        var sm = blank(N), mean = 0;
+        for (i = 0; i < N; i++) {
+          var a0 = prof[i > 0 ? i - 1 : i], b0 = prof[i], d0 = prof[i < N - 1 ? i + 1 : i];
+          sm[i] = (a0 + b0 * 2 + d0) * 0.25;
+          mean += sm[i];
+        }
+        mean /= N;
+        for (i = 0; i < N; i++) { cur[i] = sm[i] - mean; }
+        if (!prev) { prev = blank(N); prev.set(cur); return false; }
+
+        // 先算全代价曲线，再取最小 + 抛物线插值到亚像素
+        // 帧间隔大（旧手机 15fps、或掉帧）时一帧的位移明显更大，
+        // 固定 ±12 行会让最优解落在搜索边界上、位移被系统性低估 → 波谷不够深 → 少计。
+        // 只在 dt 变大时放宽，30fps 的常规场景完全不受影响。
+        var MK = (dtms > 62 && MAXK < 18) ? 18 : MAXK;
+        var cs = costBuf, NK = 2 * MK + 1;
+        bestK = 0; bestC = 1e18; c0 = 0;
+        for (kk = -MK; kk <= MK; kk++) {
+          c = 0;
+          for (i = MK; i < N - MK; i++) {
+            dl = cur[i] - prev[i - kk];
+            c += dl < 0 ? -dl : dl;
+          }
+          cs[kk + MK] = c;
+          if (kk === 0) { c0 = c; }
+          if (c < bestC) { bestC = c; bestK = kk; }
+        }
+        // 结构一致性门：位移对齐后的相关系数。人出框/开灯/镜头被挡时画面没有“人形结构”，
+        // 相关系数会掉到 0.6 以下，此时不积分位移，避免凭空计跳。
+        var cnt2 = 0, ma = 0, mb = 0, ii;
+        for (ii = MK; ii < N - MK; ii++) { ma += cur[ii]; mb += prev[ii - bestK]; cnt2++; }
+        ma /= cnt2; mb /= cnt2;
+        var sab = 0, sa = 0, sb = 0, xa, yb;
+        for (ii = MK; ii < N - MK; ii++) {
+          xa = cur[ii] - ma; yb = prev[ii - bestK] - mb;
+          sab += xa * yb; sa += xa * xa; sb += yb * yb;
+        }
+        var cor = sab / Math.sqrt(sa * sb + 1e-12);
+        if (cor < 0.7) {
+          lowRun++;
+          if (lowRun >= 8) {   // 连续 8 帧（约 0.3 秒）没有结构，判定人不在框里
+            pos = 0; slow = null; dir = 0; ext = null; hpS = null; ampNow = 0; lowRun = 0;
+          }
+          var tp0 = prev; prev = cur; cur = tp0;
+          return false;
+        }
+        lowRun = 0;
+
+        var conf = c0 > 1e-6 ? (c0 - bestC) / c0 : 0;
+        var kVal = bestK;
+        // 频闪/暗光下代价曲线天然被噪声压平（conf 偏低），此时改看相关系数：结构对齐就接受位移
+        // 置信度不足时，只有“位移 ≥2 行且结构对齐”才接受；否则视为噪声抖动，位移记 0
+        // 位移接受策略：置信度够就接受；置信度不足时，只有“位移≥2行且结构对齐”才接受；
+        // 另外对极弱信号（远处微跳）留一条 1 行 + 半置信度 的通道，避免把低振幅场景一刀切掉
+        if (conf < CONF && !(Math.abs(bestK) >= 2 && cor >= 0.6) && !(Math.abs(bestK) >= 1 && conf >= CONF * 0.5)) {
+          kVal = 0;
+        } else {
+          var bi = bestK + MK;
+          if (bi > 0 && bi < NK - 1) {   // 亚像素：在最低点两侧做抛物线
+            var a1 = cs[bi - 1], a2 = cs[bi], a3 = cs[bi + 1];
+            var den = a1 - 2 * a2 + a3;
+            if (den > 1e-6) {
+              var off = 0.5 * (a1 - a3) / den;
+              if (off > -1 && off < 1) { kVal = bestK + off; }
+            }
+          }
+        }
+        var tmp = prev; prev = cur; cur = tmp;
+
+        // 静止场景门：连续帧间几乎没有位移（mov≈0）时多半是晃动/光影，不计数
+        mov = mov * 0.85 + Math.abs(kVal) * 0.15;
+        kAcc += Math.abs(kVal);   // 一个周期内真实位移的累计量
+        pos = pos * 0.99 - kVal;
+        if (slow === null) { slow = pos; }
+        slow = slow * 0.9 + pos * 0.1;
+        var hp = pos - slow;
+        // 低帧率（15fps / 掉帧）时一帧跨过的相位更多，沿用 0.9 的平滑权重会让波谷被削平、
+        // 一个周期里只能捞到一次反转。按 dt 把平滑权重和滞回都放松一点。
+        var slowFps = dtms > 62;
+        var alUse = slowFps ? 0.78 : ALPHA;
+        var epsUse = slowFps ? EPS * 0.78 : EPS;
+        hpS = hpS === null ? hp : (hpS * (1 - alUse) + hp * alUse);
+        var v = hpS;
+        ampNow = ampNow * 0.88 + 0; ampNow = Math.abs(v) > ampNow ? Math.abs(v) : ampNow;
+        // 振幅很小时自动收窄滞回（3cm 微跳也能过，静止画面因为 mov≈0 已被拦掉）
+        // 只有“仍在动”的时候才收窄滞回；站着不动时用正常滞回，避免基线衰减被误当成跳
+        var EPSF = epsUse; if (ampNow > 0.3 && ampNow < 4) EPSF = Math.max(0.28, Math.min(epsUse, ampNow * KF));
+        if (ext === null) { ext = v; return false; }
+        if (dir === 0) {
+          if (v - ext > EPSF) { dir = 1; }
+          else if (ext - v > EPSF) { dir = -1; }
+          ext = v; return false;
+        }
+        var hit = false;
+        // 上膛判据用相对抬升：比刚才那个波谷高出 1.5 个滞回量才算"真的上来了"。
+        // 绝对阈值在强频闪/极暗的视频里会被整条曲线压低而永远够不着，导致一路少计。
+        if (v > peakSince) { peakSince = v; }
+        if (!armed && v > extAtCnt + EPSF * 1.5) { armed = true; }
+        if (dir === 1) {
+          if (v > ext) { ext = v; }
+          else if (ext - v > EPSF) { dir = -1; ext = v; }
+
+        } else {
+          if (v < ext) { ext = v; }
+          else if (v - ext > EPSF) {
+            // 一跳必须"下去再上来"才算完。暗光噪声会在同一个波谷里抖出第二个反转（间隔只有 60~130ms，
+          // 卡着 GAP 边缘混过去），这种假反转根本没回到基准线以上。所以计完一跳要把闸门落下，
+          // 等 hp 回升过 -thr*0.5 才重新上膛。真跳每周期都完整回升，6Hz 也一样，不受影响。
+          // 极暗实测：真波谷到 -13，回升到 -5 后又抖回 -6，被当成第二个波谷记一次（40 → 60）。
+          // 判据加"落差门"：从本周期最高点跌下来的幅度要够大（0.45×当前幅度，且至少 1.2 个滞回），
+          // 回升途中的小抖动落差只有 1 行，直接被挡住；真跳落差是满幅。
+          // 低帧率时一个周期只有 6~7 帧采样，波峰波谷常常各只被采到一帧，
+          // 按满幅比例卡落差会把整跳判掉；这时只要求"半个幅度"即可
+          var dropOK = (peakSince - ext) >= (slowFps
+            ? Math.max(EPSF * 1.1, ampNow * 0.34)
+            : Math.max(EPSF * 1.4, ampNow * 0.55));
+          var gapUse = slowFps ? GAP * 0.86 : GAP;
+          if (ext < -thr && mov > 0.08 && kAcc >= 4.0 && armed && dropOK && (t - lastCnt) > gapUse) {
+            lastCnt = t; hit = true; kAcc = 0; armed = false; extAtCnt = ext; peakSince = v;
+          }
+            dir = 1; ext = v;
+          }
+        }
+        return hit;
+      }
+    };
+  }
+  var jc = createJumpCounter();
+  var jcH = createJumpCounter();   // 横向通道：手机横放时跳跃变成左右位移
+  var axH = 0, axRun = 0;          // 0=用纵向通道，1=用横向通道
+  /* ==== 识别核心结束 ==== */
+
+  function camSupported() {
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  }
+  function camStatus(text, kind) {
+    $('camStatus').textContent = text;
+    $('camDot').className = 'dot' + (kind === 'live' ? ' live' : kind === 'err' ? ' err' : '');
+  }
+  function camShowOff(show) {
+    if (show) { $('camOff').classList.remove('hide'); } else { $('camOff').classList.add('hide'); }
+  }
+
+  function camStart() {
+    if (!camSupported()) {
+      camStatus('这个浏览器不支持摄像头', 'err');
+      camShowOff(true);
+      $('btnCamStart').textContent = '看说明';
+      return;
+    }
+    camStop(true);
+    cam.pending = true;
+    camStatus('正在打开摄像头…', '');
+    camShowOff(false);
+    var constraints = {
+      audio: false,
+      video: {
+        facingMode: cam.facing,
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: 30, max: 30 }
+      }
+    };
+    navigator.mediaDevices.getUserMedia(constraints).then(function (stream) {
+      cam.pending = false;
+      cam.stream = stream;
+      cam.live = true;
+      var v = $('camVideo');
+      v.srcObject = stream;
+      v.className = cam.facing === 'user' ? 'mirror' : '';
+      var pr = v.play();
+      if (pr && pr.catch) { pr.catch(function () {}); }
+      jc.reset(); jcH.reset(); axH = 0; axRun = 0; cam.hV = 0; cam.hH = 0;
+      camStatus('识别中 · 站进框内', 'live');
+      if (cam.waitCam) {
+        cam.waitCam = false;
+        cfg.source = 'camera';
+        saveCfg();
+        camOn();
+        render();
+        try { jc.reset(); jcH.reset(); } catch (e9) {}
+        toast('摄像头已就绪 · 自动切回识别');
+      }
+      if (!cam.canvas) {
+        cam.canvas = document.createElement('canvas');
+        cam.canvas.width = cam.W;
+        cam.canvas.height = cam.H;
+        cam.ctx = cam.canvas.getContext('2d', { willReadFrequently: true });
+      }
+      cam.lastProc = 0;
+      camLoop(0);
+    }).catch(function (e) {
+      cam.pending = false;
+      var name = e && e.name ? e.name : '';
+      var msg = '摄像头打不开';
+      if (name === 'NotAllowedError' || name === 'SecurityError') { msg = '摄像头被拒绝 · iPhone 需 https 打开'; }
+      else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') { msg = '没找到摄像头设备'; }
+      else if (name === 'NotReadableError') { msg = '摄像头被其他程序占用'; }
+      camStatus(msg, 'err');
+      camShowOff(true);
+      $('btnCamStart').textContent = '重试';
+    });
+  }
+
+  function camStop(silent) {
+    cam.pending = false;
+    cam.live = false;
+    if (cam.raf) { cancelAnimationFrame(cam.raf); cam.raf = 0; }
+    if (cam.stream) {
+      try { cam.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      cam.stream = null;
+    }
+    var v = $('camVideo');
+    try { v.pause(); v.srcObject = null; } catch (e) {}
+    $('camBar').style.width = '0%';
+    if (!silent) {
+      camStatus('摄像头已关闭', '');
+      camShowOff(true);
+    }
+  }
+
+  function camLoop(t) {
+    if (!cam.live) { return; }
+    cam.raf = requestAnimationFrame(camLoop);
+    if (t - cam.lastProc < 20) { return; }
+    cam.lastProc = t;
+
+    var v = $('camVideo');
+    if (!v.videoWidth) { return; }
+    try { cam.ctx.drawImage(v, 0, 0, cam.W, cam.H); } catch (e) { return; }
+    var data;
+    try { data = cam.ctx.getImageData(0, 0, cam.W, cam.H).data; } catch (e) { return; }
+
+    // 虚线框内：x 14%~86%，y 10%~84% → 每行算“人形占位”强度（比行中位亮/暗多少）
+    var W = cam.W, x0 = 14, x1 = 114, y0 = 8, y1 = 88, RN = y1 - y0, CN = 50;
+    var rows = cam.rows && cam.rows.length === RN ? cam.rows : (cam.rows = new Float64Array(RN));
+    var raw = cam.raw && cam.raw.length === RN ? cam.raw : (cam.raw = new Float64Array(RN));
+    var buf = cam.buf && cam.buf.length === CN ? cam.buf : (cam.buf = new Float64Array(CN));
+    var hist = cam.hist || (cam.hist = new Uint16Array(256));
+    var colsSal = cam.colsSal || (cam.colsSal = new Float64Array(CN));
+    colsSal.fill(0);
+    var s0 = 0, s1 = 0;
+    for (var y = y0; y < y1; y++) {
+      var lo = y * W, kx = 0;
+      hist.fill(0);
+      for (var x = x0; x < x1; x += 2) {
+        var jj = (lo + x) * 4;
+        var gv = (data[jj] * 0.299 + data[jj + 1] * 0.587 + data[jj + 2] * 0.114) | 0;
+        buf[kx++] = gv;
+        hist[gv]++;
+        s0 = (s0 * 31 + gv) | 0;
+        s1 = (s1 + gv * ((x * 7 + y * 13) & 255)) | 0;
+      }
+      // 行中位数 = 这一行的背景基准
+      var cum = 0, med = 128;
+      for (var b = 0; b < 256; b++) { cum += hist[b]; if (cum >= (CN >> 1)) { med = b; break; } }
+      var sal = 0;
+      for (var q = 0; q < CN; q++) {
+        var dv = buf[q] - med; if (dv < 0) { dv = -dv; }
+        dv -= 25; if (dv < 0) { dv = 0; } else if (dv > 60) { dv = 60; }
+        sal += dv;
+        colsSal[q] += dv;
+      }
+      raw[y - y0] = sal / (CN * 60);
+    }
+    // 视频 25fps、屏幕 60fps 时同一视频帧会被抓两次；40ms 节流又让它落在 33~50ms 之间，
+    // 于是"位移=0"的重复帧混进曲线，暗光下会把波谷抹平再补出一个假反转，同一段 41 也能跳到 60。
+    // 用 ROI 像素指纹认帧：真机摄像头逐帧有噪声，指纹几乎不可能相同，不会误丢真帧。
+    var sig = s0 + ':' + s1;
+    if (cam.lastSig === sig) { cam.lastT = t; return; }
+    cam.lastSig = sig;
+    // 时间维低通：系数按真实帧间隔算（时间常数 ~33ms），手机掉帧到 12fps 也不会被过度平滑
+    var dtt = cam.lastT ? t - cam.lastT : 40;
+    if (dtt < 20) dtt = 20; if (dtt > 120) dtt = 120;
+    cam.lastT = t;
+    // 低帧率时相邻两帧本来就隔了 60ms 以上，时间常数 33ms 等于把波形反复抹平；
+    // 这时把时间常数抬到 60ms，让位移幅度别在采样间隔里被吃掉
+    var alphaT = 1 - Math.exp(-dtt / (dtt > 55 ? 58 : 33));
+    if (alphaT > 0.95) alphaT = 0.95;
+    var tPrev = cam.tPrev;
+    if (tPrev && tPrev.length === RN) {
+      // 平滑强度自适应：画面变化大（真在跳/掉帧位移大）时少平滑保幅度，变化小时多平滑压噪声
+      var dPv = 0;
+      for (var i6 = 0; i6 < RN; i6++) { var df6 = raw[i6] - tPrev[i6]; dPv += df6 < 0 ? -df6 : df6; }
+      dPv /= RN;
+      // 暗光/高噪时 dPv 常年在 0.10 上下晃，旧写法会让平滑系数在 0.7↔0.94 之间乱跳，
+      // 同一段视频有时 41 有时 60。抬高触发门槛、压低上限，让"少平滑"只在真的跳起来时发生。
+      var aCap = dtt > 55 ? 0.94 : 0.86;
+      var aAdj = alphaT + (aCap - alphaT) * Math.min(1, Math.max(0, (dPv - 0.12) / 0.14));
+      if (aAdj > aCap) aAdj = aCap;
+      if (aAdj < alphaT) aAdj = alphaT;
+      for (var i3 = 0; i3 < RN; i3++) { raw[i3] = raw[i3] * aAdj + tPrev[i3] * (1 - aAdj); }
+    } else { tPrev = cam.tPrev = new Float64Array(RN); }
+    tPrev.set(raw);
+    // 沿高度 21 点平滑：频闪/高噪点环境下把单行噪声按 √N 压下去，人形上下位移仍保留
+    var SMH = 10;
+    for (var i2 = 0; i2 < RN; i2++) {
+      var a2 = i2 > SMH ? i2 - SMH : 0, b2 = i2 < RN - SMH ? i2 + SMH + 1 : RN, sum2 = 0;
+      for (var k2 = a2; k2 < b2; k2++) { sum2 += raw[k2]; }
+      rows[i2] = sum2 / (b2 - a2);
+    }
+    // 横向剖面（每列的人形占位强度），同样做时间低通 + 3 点平滑
+    var colRaw = cam.colRaw && cam.colRaw.length === CN ? cam.colRaw : (cam.colRaw = new Float64Array(CN));
+    for (var q2 = 0; q2 < CN; q2++) { colRaw[q2] = colsSal[q2] / (RN * 60); }
+    var tPrevC = cam.tPrevC;
+    if (tPrevC && tPrevC.length === CN) {
+      for (var q3 = 0; q3 < CN; q3++) { colRaw[q3] = colRaw[q3] * alphaT + tPrevC[q3] * (1 - alphaT); }
+    } else { tPrevC = cam.tPrevC = new Float64Array(CN); }
+    tPrevC.set(colRaw);
+    var colRows = cam.colRows && cam.colRows.length === CN ? cam.colRows : (cam.colRows = new Float64Array(CN));
+    for (var q4 = 0; q4 < CN; q4++) {
+      var c0q = colRaw[q4 > 0 ? q4 - 1 : q4], c1q = colRaw[q4], c2q = colRaw[q4 < CN - 1 ? q4 + 1 : q4];
+      colRows[q4] = (c0q + c1q * 2 + c2q) * 0.25;
+    }
+    var s2 = SENS[cfg.sens] || SENS[1];
+    var hitV = jc.feed(rows, t, s2.thr, dtt);
+    var hitH = jcH.feed(colRows, t, s2.thr, dtt);
+    var ampV = jc.amp(), ampH = jcH.amp();
+    // 哪个方向的摆动更明显，就听哪个的（1.6 倍带滞回，避免来回切换）
+    // 通道选择：纵向明显在跳就用纵向；纵向几乎没动静而横向在动，才切到横向（切过去后粘住，除非纵向明显反超）
+    if (ampH > ampV * 1.6 && ampV < 3 && ampH > 2) { axH = 1; }
+    else if (axH && ampV > ampH * 2.2) { axH = 0; }
+    else if (!axH && ampV > ampH * 1.6) { axH = 0; }
+    var hit = axH ? hitH : hitV;
+    var amp = axH ? ampH : ampV;
+    $('camAmp').textContent = '幅度 ' + (amp < 1 ? 0 : Math.round(amp));
+    $('camBar').style.width = Math.round(Math.min(1, amp / 12) * 100) + '%';
+    if (hit) { addCount(true); }
+  }
+  function camOn() {
+    if (cfg.source !== 'camera') { return; }
+    $('camCard').classList.remove('hide');
+    $('padInner').classList.add('hide');
+    if (!cam.stream) { camShowOff(true); }
+  }
+
+  /* ================= 计时 ================= */
+  // 摄像头模式下长时间一次都没数到：多半是没进框/太暗/机位歪了，主动提示一次，
+  // 免得用户跳一整局还以为程序坏了
+  // 处理帧率过低（旧手机、后台应用多）时先告诉用户，别一味怀疑算法
+  function fpsWatch(now) {
+    if (cfg.source !== 'camera') { return; }
+    cam.fpsN = (cam.fpsN || 0) + 1;
+    if (!cam.fpsT) { cam.fpsT = now; }
+    if (now - cam.fpsT > 3000) {
+      var fps = cam.fpsN / ((now - cam.fpsT) / 1000);
+      cam.fpsN = 0; cam.fpsT = now;
+      if (fps < 16 && S.state === 'running') {
+        camStatus('帧率只有 ' + Math.round(fps) + ' 帧 · 关掉后台应用会更准', 'err');
+      } else if (fps >= 16 && cam.status && cam.lastFpsLow) {
+        camStatus('识别中 · 站进框内', 'live');
+      }
+      cam.lastFpsLow = fps < 16;
+    }
+  }
+
+  function zeroWatch(now) {
+    if (cfg.source !== 'camera' || S.mode === 'game') { S.znT = 0; return; }
+    if (S.count !== S.znC) { S.znC = S.count; S.znT = now; S.znWarn = 0; return; }
+    if (!S.znT) { S.znT = now; return; }
+    if (!S.znWarn && now - S.znT > 12000) {
+      S.znWarn = 1;
+      toast('12 秒没数到跳动：站远一点让全身进框、光线亮一点，或改用「手动点按」');
+      camStatus('没识别到跳动 · 检查机位和光线', 'err');
+    }
+  }
+
+  function loop() {
+    if (S.state !== 'running') { return; }
+    var now = performance.now();
+    zeroWatch(now);
+    fpsWatch(now);
+    S.elapsed = (now - S.startPerf) / 1000;
+    if (S.mode === 'plan' && P.phase === 'work') { P.gTime = S.elapsed - P.gStart; }
+    if (S.mode === 'plan' && P.phase === 'rest') {
+      P.restLeft = (P.restUntil - now) / 1000;
+      if (P.restLeft <= 0) {
+        P.phase = 'work';
+        P.gi++;
+        P.gcount = 0;
+        P.gTime = 0;
+        P.gStart = S.elapsed;
+        P.restLeft = 0;
+        startBeat();
+        tone(880, 0.2, 'sine', 0.24);
+        speak('第' + (P.gi + 1) + '组，开始');
+        render();
+      } else {
+        render();
+        S.raf = requestAnimationFrame(loop);
+        return;
+      }
+    }
+    if (S.mode === 'hiit') {
+      H.left = (H.until - now) / 1000;
+      if (H.left <= 0) {
+        if (H.phase === 'work') {
+          // 最后一轮跳完直接收工，不再多插一段没人要的休息
+          if (H.ri + 1 >= H.rounds) {
+            H.ri = H.rounds;
+            H.phase = 'rest';
+            tone(880, 0.18, 'sine', 0.24);
+            render();
+            finish();
+            return;
+          }
+          H.phase = 'rest';
+          H.until = now + H.rest * 1000;
+          H.left = H.rest;
+          tone(660, 0.2, 'sine', 0.22);
+          if (cfg.voice) { speak('休息 ' + H.rest + ' 秒'); }
+        } else {
+          H.ri++;
+          if (H.ri >= H.rounds) { render(); finish(); return; }
+          H.phase = 'work';
+          H.until = now + H.work * 1000;
+          H.left = H.work;
+          H.base = S.count;
+          S.combo = 0; S.lastHit = 0;
+          // 换轮时清一次识别器：休息期间人走了又回来，跨帧积分会留下一笔假位移
+          try { jc.reset(); jcH.reset(); axH = 0; axRun = 0; cam.lastT = 0; } catch (e5) {}
+          tone(880, 0.2, 'sine', 0.24);
+          if (cfg.voice) { speak('第' + (H.ri + 1) + '轮，开始'); }
+        }
+        render();
+      }
+    }
+    // 停止跳超过 950ms，连击就断了；这里每帧判一次，只在真的断掉时改一次 DOM
+    if (S.combo > 0 && now - S.lastHit > 950) {
+      S.combo = 0;
+      if (COMBO.el && COMBO.k !== 0) { COMBO.k = 0; COMBO.el.classList.remove('on'); }
+    }
+    if (S.mode === 'vs') {
+      V.left = (V.until - now) / 1000;
+      if (V.left <= 0) {
+        if (V.phase === 'work') {
+          if (V.turn === 0) {
+            V.a = S.count;
+            V.phase = 'rest';
+            V.until = now + VS_GAP * 1000;
+            V.left = VS_GAP;
+            tone(660, 0.22, 'sine', 0.24);
+            if (cfg.voice) { speak('A 跳了 ' + V.a + ' 次。换人'); }
+          } else {
+            V.b = S.count;
+            render();
+            finish();
+            return;
+          }
+        } else {
+          V.turn = 1;
+          V.phase = 'work';
+          V.until = now + V.per * 1000;
+          V.left = V.per;
+          S.count = 0;
+          S.combo = 0; S.lastHit = 0;
+          try { jc.reset(); jcH.reset(); axH = 0; axRun = 0; cam.lastT = 0; } catch (e6) {}
+          tone(880, 0.22, 'sine', 0.26);
+          if (cfg.voice) { speak('B 开始'); }
+        }
+        render();
+      }
+    }
+    if (S.mode === 'timed' || S.mode === 'game') {
+      S.remain = S.duration - S.elapsed;
+      if (S.remain <= 0.05) { S.remain = 0; render(); finish(); return; }
+      var sec = Math.ceil(S.remain);
+      if (sec <= 10 && sec !== S.lastTick) { S.lastTick = sec; tone(1175, 0.07, 'square', 0.13); }
+    }
+    render();
+    S.raf = requestAnimationFrame(loop);
+  }
+
+  var wakeLock = null;
+  function requestWake() {
+    try {
+      if ('wakeLock' in navigator && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function releaseWake() {
+    try { if (wakeLock && wakeLock.release) { wakeLock.release(); } } catch (e) {}
+    wakeLock = null;
+  }
+
+  function beginRun() {
+    $('padInner').classList.remove('counting');
+    // 摄像头还在握手中（授权弹窗没点、设备慢）时绝不能把整局卡住：
+    // 先按手动跑起来，等 video 真出画再自动切回识别。原来这里要么卡 5 秒无反应，
+    // 要么直接降级成手动，用户都以为"计数坏了"。
+    if (cfg.source === 'camera' && !cam.stream && cam.pending) {
+      cam.waitCam = true;
+      cfg.source = 'tap';
+      camStatus('摄像头打开中 · 可以先手动点按', '');
+    }
+    if (cfg.source === 'camera' && !cam.stream) {
+      // 原来这里静默切成手动：用户以为在摄像头识别，其实每一下都得自己点，
+      // 跳一分钟发现只记了 0 次。必须明确告一声。
+      cfg.source = 'tap';
+      saveCfg();
+      render();
+      toast('摄像头还没打开 · 现在用手动点按，跳一下点一下屏幕');
+    }
+    S.state = 'running';
+    S.startPerf = performance.now() - S.elapsed * 1000;
+    if (S.mode === 'game') {
+      if (!G.on) { gStart(cfg.gameType); }
+      gRun();
+    }
+    // 恢复/开跑前清一次识别器：暂停或休息期间画面已经完全不同，
+    // 跨帧积分的 pos、慢漂移 slow 留在旧场景里，恢复头两帧会被当成一次假跳
+    try { jc.reset(); jcH.reset(); axH = 0; axRun = 0; cam.lastT = 0; } catch (e4) {}
+    if (S.mode === 'plan' && P.phase === 'rest') {
+      P.restUntil = performance.now() + P.restLeft * 1000;
+    }
+    if (S.mode === 'hiit') { H.until = performance.now() + H.left * 1000; }
+    if (S.mode === 'vs') { V.until = performance.now() + V.left * 1000; }
+    S.lastTick = -1;
+    render();
+    requestWake();
+    startBeat();
+    S.raf = requestAnimationFrame(loop);
+    if (cfg.voice) { speak('开始'); }
+  }
+
+  var cdTimers = [];
+  function clearCd() {
+    for (var i = 0; i < cdTimers.length; i++) { clearTimeout(cdTimers[i]); }
+    cdTimers = [];
+    $('cd').classList.remove('show');
+  }
+
+  function start() {
+    ensureAudio();
+    if (S.state === 'running') { pause(); return; }
+    if (S.state === 'paused') {
+      if (cfg.source === 'camera' && !cam.stream) { camStart(); }
+      beginRun();
+      return;
+    }
+    if (S.state === 'countdown') { return; }
+    if (cfg.source === 'camera' && !cam.stream) { cam.wtries = 0; camStart(); }
+
+    S.count = 0;
+    S.elapsed = 0;
+    S.lastSpeak = 0;
+    S.combo = 0; S.comboMax = 0; S.lastHit = 0;
+    S.remain = (S.mode === 'timed' || S.mode === 'game') ? S.duration : 0;
+    if (S.mode === 'hiit') {
+      H.work = cfg.hiitW; H.rest = cfg.hiitR; H.rounds = cfg.hiitN;
+      H.ri = 0; H.phase = 'work'; H.until = 0; H.left = H.work; H.base = 0;
+    }
+    if (S.mode === 'game') {
+      S.duration = cfg.gameT;
+      S.remain = S.duration;
+    }
+    if (S.mode === 'vs') {
+      V.per = cfg.vsT; V.turn = 0; V.a = 0; V.b = 0; V.phase = 'work'; V.until = 0; V.left = V.per;
+    }
+    if (S.mode === 'plan') {
+      P.groups = PLANS[cfg.planIndex].groups;
+      P.per = PLANS[cfg.planIndex].per;
+      P.rest = cfg.rest;
+      P.gi = 0; P.gcount = 0; P.phase = 'work'; P.restLeft = 0; P.gTime = 0; P.gStart = 0; P.gRate = 0;
+    }
+    S.state = 'countdown';
+    $('padInner').classList.add('counting');
+    cam.base = null; cam.ext = null; cam.lastY = null; cam.dir = 0; cam.amp = 0;
+    render();
+
+    var cdEl = $('cd');
+    var isCam = cfg.source === 'camera';
+    // 摄像头模式不再空转 3-2-1 倒计时：预览一直在跑，直接开始，避免开局 3 秒的跳跃被丢
+    if (isCam) { beginRun(); tone(990, 0.2, 'sine', 0.24); return; }
+    cdEl.classList.add('show'); cdEl.textContent = '3';
+    tone(660, 0.12, 'sine', 0.2);
+
+    var step = 0;
+    function tick() {
+      step++;
+      if (step === 1) { if (!isCam) { cdEl.textContent = '2'; } tone(660, 0.12, 'sine', 0.2); }
+      if (step === 2) { if (!isCam) { cdEl.textContent = '1'; } tone(660, 0.12, 'sine', 0.2); }
+      if (step === 3) { if (!isCam) { cdEl.textContent = '开始'; } tone(990, 0.3, 'sine', 0.28); }
+      if (step === 4) {
+        cdEl.classList.remove('show');
+        S.elapsed = 0;
+        beginRun();
+        return;
+      }
+      cdTimers.push(setTimeout(tick, step === 3 ? 420 : 1000));
+    }
+    cdTimers.push(setTimeout(tick, 1000));
+  }
+
+  function pause() {
+    if (S.state !== 'running') { return; }
+    S.state = 'paused';
+    if (S.mode === 'plan' && P.phase === 'rest') {
+      P.restLeft = Math.max(0, (P.restUntil - performance.now()) / 1000);
+    }
+    if (S.mode === 'hiit') { H.left = Math.max(0, (H.until - performance.now()) / 1000); }
+    if (S.mode === 'vs') { V.left = Math.max(0, (V.until - performance.now()) / 1000); }
+    cancelAnimationFrame(S.raf);
+    releaseWake();
+    stopBeat();
+    render();
+    tone(440, 0.15, 'sine', 0.15);
+    speakStop();
+  }
+
+  // 游戏模式不写 S.count，收工判断得单独看游戏内数据
+  function canFinish() {
+    if (S.state !== 'running' && S.state !== 'paused') { return false; }
+    if (S.mode === 'game') { return G.hits > 0 || S.elapsed > 2; }
+    return S.count > 0;
+  }
+
+  function reset() {
+    if (S.state === 'running') { cancelAnimationFrame(S.raf); }
+    clearCd();
+    stopBeat();
+    $('padInner').classList.remove('counting');
+    if (G.on || G.score || G.hits) { gStop(); gReset(); }
+    S.state = 'idle';
+    S.count = 0;
+    S.combo = 0; S.comboMax = 0; S.lastHit = 0;
+    S.elapsed = 0;
+    S.remain = (S.mode === 'timed' || S.mode === 'game') ? S.duration : 0;
+    S.raf = 0;
+    releaseWake();
+    render();
+  }
+
+  function finish() {
+    S.state = 'finished';
+    cancelAnimationFrame(S.raf);
+    releaseWake();
+    stopBeat();
+    tone(784, 0.16, 'sine', 0.25);
+    tone(880, 0.16, 'sine', 0.25, 0.16);
+    tone(1046, 0.4, 'sine', 0.3, 0.32);
+
+    var el = Math.max(0.6, S.elapsed);
+    var rec = {
+      t: Date.now(),
+      mode: S.mode,
+      // 计时档跑到一半就结束，记设定的 60 秒会让「用时」和「次/分」互相打架
+      dur: S.mode === 'timed' ? Math.round(Math.min(S.duration, Math.max(1, S.elapsed))) : Math.round(S.elapsed),
+      count: S.count,
+      rate: Math.min(400, Math.round(S.count / (el > 2 ? el : 2) * 60)),
+      src: cfg.source === 'camera' ? 'cam' : 'tap',
+      combo: S.comboMax
+    };
+    if (S.mode === 'plan') { rec.plan = { groups: P.groups, per: P.per, done: P.gi + (P.phase === 'rest' ? 1 : 0) }; }
+    if (S.mode === 'hiit') {
+      // S.count 是全程累计，用它判"本轮跳过"会让第 2 轮之后永远 +1 轮
+      var hDone = Math.min(H.rounds, H.ri + ((S.count - (H.base || 0)) > 0 ? 1 : 0));
+      rec.hiit = { work: H.work, rest: H.rest, rounds: H.rounds, done: hDone };
+      rec.dur = Math.round(S.elapsed);
+    }
+    if (S.mode === 'game') {
+      rec.game = { type: G.type, score: G.score, hits: G.hits, miss: G.miss };
+      rec.dur = Math.round(S.elapsed);
+      gStop();
+    }
+    if (S.mode === 'vs') {
+      // 对战没有"用时"的概念，记两个人的分数；count 记胜者的分数，便于"最好成绩"沿用
+      // 手动结束也必须把"当前这一棒"的分数记下来：原来只处理 B 棒，
+      // A 棒跳到一半点结束，V.a 还是 0，整局对战会被判成 0 分直接丢弃
+      if (V.phase === 'work') {
+        if (V.turn === 0) { V.a = S.count; } else { V.b = S.count; }
+      }
+      rec.vs = { a: V.a, b: V.b, per: V.per };
+      rec.count = Math.max(V.a, V.b);
+      rec.dur = Math.round(S.elapsed);
+      rec.rate = Math.min(400, Math.round(rec.count / Math.max(1, V.per) * 60));
+    }
+    // 一次都没跳（摄像头没开、到点自动结算时空手）不该进记录：
+    // 否则「训练天数 +1」「累计时长 +60 秒」「平均次/分」全被 0 次记录稀释
+    var hasAct = S.mode === 'game'
+      ? (G.hits > 0 || G.score > 0)
+      : (S.mode === 'vs' ? (V.a + V.b > 0) : S.count > 0);
+    if (hasAct) {
+      cfg.records.unshift(rec);
+      if (cfg.records.length > 200) { cfg.records = cfg.records.slice(0, 200); }
+      saveCfg();
+    } else {
+      // 说清楚为什么这一局没进成绩单，否则用户会以为丢数据
+      toast('没有记录到跳绳，这局不计入成绩');
+    }
+    render();
+    updateDash();
+    if (cfg.voice) { speak(S.count + ' 次'); }
+    checkAch();
+    showResult(rec);
+  }
+
+  /* ================= 弹层 ================= */
+  function recLabel(r) {
+    if (r.mode === 'timed') { return '计时 ' + fmt(r.dur); }
+    if (r.mode === 'hiit') {
+      var hh = r.hiit;
+      return '间歇 ' + (hh ? (hh.done + '/' + hh.rounds + ' 轮') : '')
+        + (hh ? ' · 跳' + hh.work + '歇' + hh.rest : '') + ' · ' + fmt(r.dur);
+    }
+    if (r.mode === 'game') {
+      var gg = r.game;
+      return (gg && gg.type === 'fruit' ? '切水果 ' : '打地鼠 ')
+        + (gg ? gg.score + ' 分' : '') + ' · ' + fmt(r.dur);
+    }
+    if (r.mode === 'vs') {
+      var vv = r.vs;
+      return '对战 A ' + (vv ? vv.a : 0) + ' : ' + (vv ? vv.b : 0) + ' B';
+    }
+    if (r.mode === 'plan') {
+      // 中途收工必须写清完成几组，否则「追高 5组×150 · 00:05」会被读成 5 组都跳完了
+      var ps = r.plan;
+      var gtxt = ps ? (ps.done + '/' + ps.groups + '组') : '';
+      return '追高 ' + gtxt + (ps ? ' · 每组' + ps.per : '') + ' · ' + fmt(r.dur);
+    }
+    return '自由跳 · ' + fmt(r.dur);
+  }
+
+  function showResult(rec) {
+    // 自由跳/计时跳没有"组"的概念，按钮写"再跳一组"是错的。
+    // 追高还要再分一层：中途收工时一组都没完成，页面顶上写「本组成绩」跟下面的
+    // 「0/5 组」直接互相矛盾，得说清这是练到一半的记录。
+    // 消耗估算：跳绳 MET 约 12，换算成 0.25 kcal × 体重(kg) × 分钟，只作参考
+    var mins = Math.max(0, rec.dur || 0) / 60;
+    var kcal = Math.round(0.25 * cfg.weight * mins);
+    var kcTxt = rec.dur >= 30
+      ? '约消耗 <b>' + kcal + '</b> 千卡（按 ' + cfg.weight + ' kg 估） · 最长连击 <b>' + (rec.combo || 0) + '</b>'
+      : '';
+    $('rsKcal').innerHTML = kcTxt;
+    var ps0 = rec.plan, planDone = ps0 ? (ps0.done >= ps0.groups) : false;
+    if (rec.mode === 'vs' && rec.vs) {
+      var vd = rec.vs, win = vd.a === vd.b ? '平' : (vd.a > vd.b ? 'A' : 'B');
+      $('rsTitle').textContent = '对战结果';
+      $('btnAgain').textContent = '再战一局';
+      $('rsCount').textContent = win === '平' ? '平' : win + ' 胜';
+      $('rsUnit').textContent = '';
+      $('rsSub').innerHTML = 'A ' + vd.a + ' 次　:　B ' + vd.b + ' 次'
+        + '<i>' + timeStr(rec.t) + ' · 共 ' + fmt(vd.per * 2 + 8) + '</i>';
+      $('rsRateLb').textContent = '每人跳';
+      $('rsRate').textContent = vd.per + '秒';
+      $('rsTime').textContent = fmt(vd.per * 2 + 8);
+      var td0 = todaySum();
+      $('rsGoal').textContent = td0 + '/' + cfg.goal;
+      showSheet('sheetResult');
+      return;
+    }
+    if (rec.mode === 'hiit' && rec.hiit) {
+      var hd = rec.hiit;
+      $('rsTitle').textContent = hd.done >= hd.rounds ? '间歇训练完成' : '间歇 · 中途收工';
+      $('btnAgain').textContent = '再来一轮';
+      $('rsCount').textContent = rec.count;
+      $('rsUnit').textContent = '次';
+      $('rsSub').innerHTML = recLabel(rec);
+      $('rsRateLb').textContent = '次/轮';
+      $('rsRate').textContent = hd.done > 0 ? (rec.count / hd.done).toFixed(1) : '—';
+      $('rsTime').textContent = fmt(rec.dur);
+      var td1 = todaySum();
+      $('rsGoal').textContent = td1 + '/' + cfg.goal;
+      if (todaySum() >= cfg.goal) { $('rsGoal').textContent = '🎉 目标达成 ' + td1 + '/' + cfg.goal; }
+      showSheet('sheetResult');
+      return;
+    }
+    if (rec.mode === 'game' && rec.game) {
+      var gd = rec.game, isFrt = gd.type === 'fruit';
+      var prevBest = cfg.gameBest[gd.type] || 0;
+      var isNew = gd.score > prevBest;
+      if (isNew) { cfg.gameBest[gd.type] = gd.score; saveCfg(); }
+      $('rsTitle').textContent = isFrt ? '切水果 · 成绩' : '打地鼠 · 成绩';
+      $('btnAgain').textContent = '再玩一局';
+      $('rsCount').textContent = gd.score;
+      $('rsUnit').textContent = '分';
+      $('rsSub').innerHTML = (isFrt ? '切中 ' + gd.hits + ' 个' : '敲中 ' + gd.hits + ' 只')
+        + (gd.miss ? ' · 漏 ' + gd.miss + (isFrt ? ' 个' : ' 只') : '')
+        + '<i>' + timeStr(rec.t) + ' · 用时 ' + fmt(rec.dur) + '</i>';
+      $('rsRateLb').textContent = '最高分';
+      $('rsRate').textContent = (isNew ? '🎉 新纪录' : prevBest);
+      $('rsTime').textContent = fmt(rec.dur);
+      var td2 = todaySum();
+      $('rsGoal').textContent = td2 + '/' + cfg.goal;
+      showSheet('sheetResult');
+      return;
+    }
+    if (rec.mode === 'plan') {
+      $('btnAgain').textContent = planDone ? '再练一轮' : '重新开始';
+      $('rsTitle').textContent = planDone ? '全部完成' : '追高训练 · 中途收工';
+    } else {
+      $('btnAgain').textContent = '再来一次';
+      $('rsTitle').textContent = '本次成绩';
+    }
+    $('rsCount').textContent = rec.count;
+    $('rsUnit').textContent = '次';
+    $('rsSub').innerHTML = recLabel(rec)
+      + '<i>' + timeStr(rec.t) + (rec.src === 'cam' ? ' · 摄像头' : ' · 手动') + '</i>';
+    $('rsRateLb').textContent = '次/分钟';
+    $('rsRate').textContent = (rec.dur < 8) ? '—' : rec.rate;
+    $('rsTime').textContent = fmt(rec.dur);
+    var td = todaySum();
+    $('rsGoal').textContent = td + '/' + cfg.goal;
+    // 刚好在今天跨过目标线时，结算页给一句提示；不跨线时不打扰
+    if (td >= cfg.goal && (td - rec.count) < cfg.goal) {
+      $('rsGoal').textContent = '🎉 目标达成 ' + td + '/' + cfg.goal;
+    }
+    showSheet('sheetResult');
+  }
+
+  function renderWeek() {
+    var bars = weekBars(), W = 300, H = 92, padB = 20, padT = 12, i;
+    var mx = 1, any = 0;
+    for (i = 0; i < bars.length; i++) { if (bars[i].sum > mx) { mx = bars[i].sum; } if (bars[i].sum > 0) { any = 1; } }
+    var n = bars.length, gap = 6, bw = (W - gap * (n - 1)) / n;
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">';
+    for (i = 0; i < n; i++) {
+      var b = bars[i];
+      var h = Math.round((H - padB - padT) * (b.sum / mx));
+      if (b.sum > 0 && h < 3) { h = 3; }
+      var x = i * (bw + gap), y = H - padB - h;
+      var col = b.today ? '#ff7a2f' : 'rgba(255,255,255,.20)';
+      if (b.today && b.sum <= 0) { col = 'rgba(255,122,47,.35)'; }
+      svg += '<rect x="' + Math.round(x) + '" y="' + Math.round(y) + '" width="' + Math.round(bw)
+        + '" height="' + h + '" rx="' + Math.min(4, bw / 2) + '" fill="' + col + '"/>';
+      if (b.sum > 0) {
+        svg += '<text x="' + Math.round(x + bw / 2) + '" y="' + Math.round(y - 4)
+          + '" fill="' + (b.today ? '#ffb688' : '#9aa1b4') + '" font-size="9.5" text-anchor="middle">' + b.sum + '</text>';
+      }
+      svg += '<text x="' + Math.round(x + bw / 2) + '" y="' + (H - 6)
+        + '" fill="' + (b.today ? '#ffb688' : '#6d7588') + '" font-size="9.5" text-anchor="middle">' + b.dw + '</text>';
+    }
+    if (!any) {
+      // 一周一次都没跳过：原来只剩一排日期，整块图看着像坏了
+      svg += '<text x="' + (W / 2) + '" y="38" fill="#7b8298" font-size="11" text-anchor="middle">'
+        + '这周还没有记录 · 先跳一组吧</text>';
+    }
+    svg += '</svg>';
+    $('wkChart').innerHTML = svg;
+
+    var dur = 0, cnt = 0, days = {}, i2;
+    for (i2 = 0; i2 < cfg.records.length; i2++) {
+      var r = cfg.records[i2];
+      dur += r.dur || 0; cnt += r.count || 0;
+      days[dayKey(r.t)] = 1;
+    }
+    renderPR();
+    $('scTime').textContent = dur <= 0 ? '—'
+      : (dur >= 3600 ? (dur / 3600).toFixed(1) + ' 小时' : Math.round(dur / 60) + ' 分');
+    $('scAvg').textContent = dur >= 60 ? Math.round(cnt / dur * 60) : 0;
+    var dn = 0; for (var kk in days) { if (days.hasOwnProperty(kk)) { dn++; } }
+    $('scDays').textContent = dn;
+  }
+
+  function renderAch() {
+    var html = '', i;
+    for (i = 0; i < ACH.length; i++) {
+      var a = ACH[i], on = cfg.ach.indexOf(a.id) >= 0;
+      html += '<div class="ach' + (on ? ' on' : '') + '"><div class="dot">' + a.ic + '</div><b>'
+        + (on ? a.nm : '未解锁') + '</b></div>';
+    }
+    $('achWall').innerHTML = html;
+    $('achCount').textContent = cfg.ach.length + '/' + ACH.length;
+  }
+
+  /* 个人最佳：从历史记录里直接扫，不额外存一份，避免两边不一致 */
+  function renderPR() {
+    var best30 = 0, bestCombo = 0, bestOne = 0, bestDur = 0, i, r;
+    for (i = 0; i < cfg.records.length; i++) {
+      r = cfg.records[i];
+      if (!r || typeof r.count !== 'number') { continue; }
+      // 30 秒档的单局最好成绩；没跑过 30 秒档就用所有短局里最多的那局
+      if (r.mode === 'timed' && r.dur <= 35 && r.count > best30) { best30 = r.count; }
+      if ((r.combo || 0) > bestCombo) { bestCombo = r.combo || 0; }
+      if (r.mode !== 'vs' && r.count > bestOne) { bestOne = r.count; }
+      if ((r.dur || 0) > bestDur) { bestDur = r.dur || 0; }
+    }
+    var cells = [
+      ['30 秒单局', best30 ? best30 + '<i>次</i>' : '—<i></i>'],
+      ['最长连击', bestCombo ? bestCombo + '<i>下</i>' : '—<i></i>'],
+      ['单次最多', bestOne ? bestOne + '<i>次</i>' : '—<i></i>'],
+      ['最长一次', bestDur ? fmt(bestDur) : '—<i></i>']
+    ];
+    var html = '';
+    for (i = 0; i < cells.length; i++) {
+      html += '<div class="pr"><span>' + cells[i][0] + '</span><b>' + cells[i][1] + '</b></div>';
+    }
+    $('prGrid').innerHTML = html;
+  }
+
+  function renderRecords() {
+    $('hcToday').textContent = todaySum();
+    $('hcStreak').textContent = streakDays();
+    $('hcTotal').textContent = totalCount();
+    renderWeek();
+    renderAch();
+    var list = $('recList');
+    if (!cfg.records.length) {
+      list.innerHTML = '<div class="empty">还没有记录，跳一组就有了</div>';
+      $('btnClear').style.display = 'none';   // 没记录时不该给「清空」这个危险按钮
+      return;
+    }
+    $('btnClear').style.display = '';
+    var html = '';
+    var HEAD = { free: '自由跳', timed: '计时跳', plan: '追高', hiit: '间歇', vs: '对战', game: '趣运动' };
+    for (var i = 0; i < cfg.records.length && i < 60; i++) {
+      var r = cfg.records[i];
+      var head = HEAD[r.mode] || '自由跳';
+      // 游戏记的是得分不是次数：全按"自由跳 · 0 次"显示，等于把玩过的局全抹掉了
+      var isG = r.mode === 'game';
+      var big = isG ? ((r.game && r.game.score) || 0) : r.count;
+      var unit = isG ? '分' : (r.dur >= 8 ? (r.rate || 0) + ' 次/分' : '次');
+      html += '<div class="rec-item"><div class="l"><b class="nm">' + head + '</b><i>'
+        + timeStr(r.t) + ' · ' + recLabel(r) + ' · ' + (r.src === 'cam' ? '摄像头' : '手动')
+        + '</i></div><div class="r"><b>' + big + '</b><span>' + unit + '</span></div></div>';
+    }
+    if (cfg.records.length > 60) {
+      html += '<div class="empty" style="padding:12px 0;">只显示最近 60 条 · 共 ' + cfg.records.length + ' 条</div>';
+    }
+    list.innerHTML = html;
+  }
+
+  // 所有弹层统一走这里：以前各自 add('show')，极端操作下能叠两层（记录蒙在设置上），
+  // 点关闭只关最上层，下面那层还亮着，看着像卡死
+  function showSheet(id) {
+    closeSheets();
+    var el = $(id);
+    if (el) { el.classList.add('show'); }
+  }
+
+  function closeSheets() {
+    var s = document.querySelectorAll('.sheet');
+    for (var i = 0; i < s.length; i++) { s[i].classList.remove('show'); }
+  }
+
+  /* ================= 设置同步 ================= */
+  function setSw(el, on) { el.className = 'sw' + (on ? ' on' : ''); }
+  function syncSettings() {
+    var segs = $('segGoal').children, i;
+    for (i = 0; i < segs.length; i++) {
+      var v = parseInt(segs[i].getAttribute('data-v'), 10);
+      segs[i].className = 'seg' + (v === cfg.goal ? ' on' : '');
+    }
+    var s2 = $('segSens').children;
+    for (i = 0; i < s2.length; i++) {
+      var sv = parseInt(s2[i].getAttribute('data-v'), 10);
+      s2[i].className = 'seg' + (sv === cfg.sens ? ' on' : '');
+    }
+    $('bpmVal').textContent = cfg.bpm;
+    $('wtVal').textContent = cfg.weight;
+    setSw($('swVoice'), cfg.voice);
+    setSw($('swBeat'), cfg.beat);
+    setSw($('swSound'), cfg.sound);
+    setSw($('swBoost'), cfg.boost);
+    document.body.classList.toggle('boost', !!cfg.boost);
+  }
+
+  /* ================= 追高 / 身高 ================= */
+  function syncPlanUI() {
+    var segs = $('segPlan').children, i;
+    for (i = 0; i < segs.length; i++) {
+      segs[i].className = 'seg' + (i === cfg.planIndex ? ' on' : '');
+    }
+    var rs = $('segRest').children;
+    for (i = 0; i < rs.length; i++) {
+      rs[i].className = 'seg' + (parseInt(rs[i].getAttribute('data-v'), 10) === cfg.rest ? ' on' : '');
+    }
+  }
+
+  function openTall() {
+    syncPlanUI();
+    renderHeights();
+    showSheet('sheetTall');
+  }
+
+  function md(t) {
+    var d = new Date(+t || Date.now());
+    return (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  function hm(t) {
+    var d = new Date(+t || Date.now());
+    return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+  }
+
+  function renderHeights() {
+    var arr = (cfg.heights || []).filter(function (h) { return h && isFinite(h.cm); });
+    var chart = $('hvChart'), list = $('hList');
+    if (!arr.length) {
+      chart.innerHTML = '<div class="empty" style="padding:10px 0;">还没有身高记录 · 填上面一行，按「记录」就能开始长高曲线</div>';
+      list.innerHTML = '';
+      return;
+    }
+    var W = 300, H = 104, padL = 34, padR = 14, padT = 14, padB = 26;
+    var mn = arr[0].cm, mx = arr[0].cm, i;
+    for (i = 1; i < arr.length; i++) {
+      if (arr[i].cm < mn) { mn = arr[i].cm; }
+      if (arr[i].cm > mx) { mx = arr[i].cm; }
+    }
+    var dMin = mn, dMax = mx;
+    var span0 = mx - mn;
+    var padY = Math.max(0.35, span0 * 0.22);
+    mn -= padY; mx += padY;
+    if (mx - mn < 0.8) { var mid = (mn + mx) / 2; mn = mid - 0.4; mx = mid + 0.4; }
+    var span = mx - mn;
+    var n = arr.length;
+    var pts = [];
+    for (i = 0; i < n; i++) {
+      var x = padL + (n === 1 ? (W - padL - padR) / 2 : (W - padL - padR) * i / (n - 1));
+      var y = padT + (H - padT - padB) * (1 - (arr[i].cm - mn) / span);
+      pts.push([x, y]);
+    }
+    // 只有一条记录时折线等于一个点，原来会在左右各印一个同一个数字、看着像两根轴；
+    // 单独处理成"中心一个点 + 数值"，并提示多记几次才有趋势。
+    if (n === 1) {
+      chart.innerHTML =
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">' +
+        '<circle cx="' + Math.round(pts[0][0]) + '" cy="' + Math.round(pts[0][1]) + '" r="4" fill="#ff7a2f"/>' +
+        '<text x="' + W / 2 + '" y="' + Math.round(pts[0][1] + 26) + '" fill="#8b93a7" font-size="11" text-anchor="middle">'
+        + arr[0].cm.toFixed(1) + ' cm · 再记一次就能看到趋势</text>' +
+        '</svg>';
+    } else {
+      var poly = '';
+      for (i = 0; i < pts.length; i++) {
+        poly += (i ? ' ' : '') + Math.round(pts[i][0]) + ',' + Math.round(pts[i][1]);
+      }
+      var dots = '';
+      for (i = 0; i < pts.length; i++) {
+        dots += '<circle cx="' + Math.round(pts[i][0]) + '" cy="' + Math.round(pts[i][1])
+          + '" r="3" fill="#ff7a2f" stroke="#161a28" stroke-width="1.5"/>';
+      }
+      var lastP = pts[pts.length - 1];
+      var sameDay = md(arr[0].t) === md(arr[n - 1].t);
+      function xLbl(x, anchor, t) {
+        return '<text x="' + x + '" y="' + (H - 7) + '" fill="#6d7588" font-size="10.5" text-anchor="' + anchor + '">'
+          + (sameDay ? hm(t) : md(t)) + '</text>';
+      }
+      // 去掉 preserveAspectRatio="none"：它会横向拉伸，圆点变椭圆、线粗细忽粗忽细
+      chart.innerHTML =
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%">' +
+        '<line x1="' + padL + '" y1="' + (H - padB) + '" x2="' + (W - padR) + '" y2="' + (H - padB) + '" stroke="rgba(255,255,255,.12)"/>' +
+        '<polyline points="' + poly + '" fill="none" stroke="#ff7a2f" stroke-width="2" stroke-linejoin="round"/>' +
+        dots +
+        // 左侧印真正的坐标上下限（原来是"第一条/最后一条"的数值，会被当成轴刻度读错）
+        (Math.abs(dMax - arr[n - 1].cm) < 0.05 ? '' : '<text x="2" y="' + (padT + 6) + '" fill="#7c8499" font-size="10.5">' + dMax.toFixed(1) + '</text>') +
+        '<text x="2" y="' + (H - padB) + '" fill="#7c8499" font-size="10.5">' + dMin.toFixed(1) + '</text>' +
+        // 横轴只有一条线、没有日期，看图根本不知道这几厘米是几周还是半年涨的
+        xLbl(padL, 'start', arr[0].t) + xLbl(Math.round((pts[0][0] + lastP[0]) / 2), 'middle', arr[Math.floor((n - 1) / 2)].t) +
+        xLbl(W - padR, 'end', arr[n - 1].t) +
+        '<text x="' + Math.min(W - 30, Math.max(10, lastP[0] + 4)) + '" y="' + Math.round(lastP[1] - 7) + '" fill="#fff" font-weight="700" font-size="10.5">'
+        + arr[n - 1].cm.toFixed(1) + '</text>' +
+        '</svg>';
+    }
+
+    var dh = '';
+    var recent = arr.slice(-6).reverse();
+    for (i = 0; i < recent.length; i++) {
+      var idx = arr.length - 1 - i;
+      var delta = idx > 0 ? (arr[idx].cm - arr[idx - 1].cm) : 0;
+      dh += '<div class="hitem"><span>' + timeStr(arr[idx].t) + '</span><span><b>' + arr[idx].cm.toFixed(1)
+        + '</b> cm' + (delta ? (delta > 0 ? ' <i>+' + delta.toFixed(1) + '</i>' : ' <i style="color:#ff8a8a">' + delta.toFixed(1) + '</i>') : '')
+        + ' <button class="hdel" data-t="' + arr[idx].t + '" data-cm="' + arr[idx].cm + '">删</button>'
+        + '</span></div>';
+    }
+    list.innerHTML = dh;
+  }
+
+  /* ================= 事件 ================= */
+  var chips = document.querySelectorAll('#modes .chip');
+  for (var i = 0; i < chips.length; i++) {
+    chips[i].addEventListener('click', function () {
+      if (S.state === 'running' || S.state === 'countdown') {
+        // 原来这里是静默 return：跑着的时候点别的模式毫无反应，用户会以为按钮坏了
+        toast('先暂停再换模式');
+        return;
+      }
+      // 暂停时已经跳了不少，换模式会 reset 掉这一组：先说清楚，别让人白跳
+      if (S.state === 'paused' && canFinish()) {
+        toast('这一组还没结算，先点「结束」保存，再换模式');
+        return;
+      }
+      var m = this.getAttribute('data-mode');
+      if (m === 'plan') {
+        // 「追高」也是一档模式：先切过去并高亮，再弹方案面板。
+        // 以前只弹面板不改模式，关掉面板后 chip 不亮，用户会以为没点上。
+        S.mode = 'plan';
+        ensureAudio(); reset(); render();
+        tone(1000, 0.08, 'sine', 0.12);
+        try { this.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e1) {}
+        openTall();
+        return;
+      }
+      if (m === 'hiit') {
+        S.mode = 'hiit';
+        ensureAudio(); reset(); render();
+        tone(1000, 0.08, 'sine', 0.12);
+        try { this.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e7) {}
+        syncHiitUI();
+        showSheet('sheetHiit');
+        return;
+      }
+      if (m === 'vs') {
+        S.mode = 'vs';
+        ensureAudio(); reset(); render();
+        tone(1000, 0.08, 'sine', 0.12);
+        try { this.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e8) {}
+        syncVsUI();
+        showSheet('sheetVS');
+        return;
+      }
+      if (m === 'game') {
+        S.mode = 'game';
+        ensureAudio(); reset(); render();
+        tone(1000, 0.08, 'sine', 0.12);
+        try { this.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e13) {}
+        syncGameUI();
+        showSheet('sheetGame');
+        return;
+      }
+      if (m === 'free') { S.mode = 'free'; }
+      else { S.mode = 'timed'; S.duration = parseInt(m, 10); }
+      ensureAudio();
+      reset();
+      render();
+      tone(1000, 0.08, 'sine', 0.12);
+      try { this.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e2) {}
+    });
+  }
+
+  $('srcCam').addEventListener('click', function () {
+    ensureAudio();
+    cfg.source = 'camera';
+    saveCfg();
+    render();
+    camOn();
+    if (!cam.stream) { camStart(); }
+    tone(1000, 0.08, 'sine', 0.12);
+  });
+  $('srcTap').addEventListener('click', function () {
+    cfg.source = 'tap';
+    saveCfg();
+    if (S.state === 'running') { pause(); }
+    camStop(false);
+    render();
+    tone(800, 0.08, 'sine', 0.1);
+  });
+  $('btnFlip').addEventListener('click', function () {
+    cam.facing = cam.facing === 'user' ? 'environment' : 'user';
+    if (cam.stream) { camStart(); }
+    else { $('camVideo').className = cam.facing === 'user' ? 'mirror' : ''; }
+  });
+  $('btnCamStart').addEventListener('click', function (e) { e.preventDefault(); camStart(); });
+
+  var padInner = $('padInner');
+  function onTap(e) {
+    if (e && e.cancelable) { e.preventDefault(); }
+    if (S.state === 'running') { addCount(false); }
+    else if (S.state === 'countdown') {
+      // 倒计时期间点屏幕：直接把倒计时掐掉开始跳，别让人干等三秒
+      clearCd();
+      $('cd').classList.remove('show');
+      S.elapsed = 0;
+      if (S.state === 'countdown') { S.state = 'paused'; }
+      beginRun();
+      // 这一下本来就是真跳了一下（孩子看倒计时就跟着跳了），
+      // 只用来"掐倒计时"而不计数，等于每局白送一跳，正是用户说的"计数计不进去"
+      if (S.state === 'running') { addCount(false); }
+    }
+    else if (S.state === 'idle' || S.state === 'finished') { start(); }
+  }
+  if (window.PointerEvent) { padInner.addEventListener('pointerdown', onTap, { passive: false }); }
+  else {
+    padInner.addEventListener('touchstart', onTap, { passive: false });
+    padInner.addEventListener('mousedown', onTap);
+  }
+
+  // 安卓壳调用：返回键或切后台时先暂停，别让一局在后台偷偷跑
+  window.__tttzBack = function () {
+    if (S.state === 'running') { pause(); return 'paused'; }
+    if (S.state === 'countdown') { clearCd(); S.state = 'idle'; render(); return 'idle'; }
+    var open = document.querySelector('.sheet.show');
+    if (open) { closeSheets(); return 'closed'; }
+    return 'idle';
+  };
+
+  $('btnMain').addEventListener('click', function (e) { e.preventDefault(); start(); });
+  $('btnReset').addEventListener('click', function (e) {
+    e.preventDefault();
+    // 跑着的时候这颗按钮是「结束」：走正常结算，不丢这一组的成绩
+    if (canFinish()) { finish(); return; }
+    // 0 次时原来一声不响就重置，用户点了「结束」以为按钮坏了
+    var wasRunning = (S.state === 'running' || S.state === 'paused');
+    reset();
+    tone(520, 0.1, 'sine', 0.15);
+    if (wasRunning) { toast('这次一次都没记到，已重置'); }
+  });
+  $('btnAgain').addEventListener('click', function (e) {
+    e.preventDefault(); closeSheets(); reset(); setTimeout(start, 60);
+  });
+
+  // 模式条放不下时给右侧渐隐，提示还能横滑（小屏上「追高」会露在外面）
+  function markModes() {
+    var m = document.querySelector('.modes');
+    if (!m) { return; }
+    m.classList.toggle('more', m.scrollWidth - m.clientWidth > 4);
+  }
+  markModes();
+  window.addEventListener('resize', markModes);
+  window.addEventListener('orientationchange', function () { setTimeout(markModes, 200); });
+  // 开着弹层的时候计时应该停：原来查个记录，倒计时照样走、节拍器照样响
+  function pauseIfRunning() {
+    if (S.state === 'running') { pause(); toast('已暂停，关闭后点「继续」'); }
+  }
+  $('btnRec').addEventListener('click', function () { pauseIfRunning(); renderRecords(); showSheet('sheetRec'); });
+  $('btnSet').addEventListener('click', function () { pauseIfRunning(); syncSettings(); showSheet('sheetSet'); });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.getAttribute && t.getAttribute('data-close')) { closeSheets(); }
+    if (t.classList && t.classList.contains('sheet')) { closeSheets(); }
+  });
+  /* ---------- 备份：换手机 / 清缓存前把数据带走 ---------- */
+  $('btnExport').addEventListener('click', function () {
+    var pack = {
+      app: 'tttz', v: 1, at: Date.now(),
+      records: cfg.records, heights: cfg.heights, ach: cfg.ach,
+      goal: cfg.goal, hiitW: cfg.hiitW, hiitR: cfg.hiitR, hiitN: cfg.hiitN, vsT: cfg.vsT
+    };
+    var txt = JSON.stringify(pack);
+    var d = new Date();
+    var nm = '跳绳备份_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.json';
+    try {
+      var blob = new Blob([txt], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a2 = document.createElement('a');
+      a2.href = url; a2.download = nm;
+      document.body.appendChild(a2); a2.click();
+      setTimeout(function () { document.body.removeChild(a2); URL.revokeObjectURL(url); }, 1200);
+      toast('已导出 ' + cfg.records.length + ' 条记录');
+    } catch (e9) {
+      toast('这浏览器不支持直接下载，试试用电脑打开导出');
+    }
+  });
+
+  $('btnImport').addEventListener('click', function () { $('fileImp').click(); });
+  $('fileImp').addEventListener('change', function (e10) {
+    var f = e10.target.files && e10.target.files[0];
+    if (!f) { return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var o;
+      try { o = JSON.parse(String(rd.result)); } catch (e11) { toast('这个文件不是备份文件'); return; }
+      if (!o || o.app !== 'tttz' || !o.records || !o.records.length) { toast('这个文件里没有可用的记录'); return; }
+      // 先清洗再问：整份都是坏数据时，确认完再清空等于把用户现有记录白删了
+      var rIn = cleanRecords(o.records);
+      if (!rIn.length) { toast('备份里的记录都读不出来，没有改动现有数据'); return; }
+      if (!window.confirm('会用备份里的 ' + rIn.length + ' 条记录替换现在的 ' + cfg.records.length + ' 条，继续吗？')) { return; }
+      cfg.records = rIn;
+      if (o.heights && o.heights.length) {
+        cfg.heights = o.heights.filter(function (hh) { return hh && isFinite(hh.cm) && hh.cm > 30 && hh.cm < 250; });
+      }
+      if (o.ach && o.ach.length) { cfg.ach = o.ach.filter(function (x) { return typeof x === 'string'; }); }
+      if (o.goal) { cfg.goal = o.goal; }
+      saveCfg();
+      renderRecords(); render(); updateDash(); syncSettings();
+      toast('已恢复 ' + cfg.records.length + ' 条记录');
+    };
+    rd.readAsText(f);
+    e10.target.value = '';
+  });
+
+  $('btnClear').addEventListener('click', function () {
+    if (window.confirm('确定清空全部训练记录吗？')) {
+      cfg.records = [];
+      saveCfg();
+      renderRecords();
+      render();
+      updateDash();
+    }
+  });
+
+  var segGoal = $('segGoal').children;
+  for (var g = 0; g < segGoal.length; g++) {
+    (function (el) {
+      el.addEventListener('click', function () {
+        cfg.goal = parseInt(el.getAttribute('data-v'), 10);
+        saveCfg(); syncSettings(); render(); updateDash(); ensureAudio(); tone(1000, 0.07, 'sine', 0.12);
+      });
+    })(segGoal[g]);
+  }
+  var segSens = $('segSens').children;
+  for (var s = 0; s < segSens.length; s++) {
+    (function (el) {
+      el.addEventListener('click', function () {
+        cfg.sens = parseInt(el.getAttribute('data-v'), 10);
+        saveCfg(); syncSettings(); ensureAudio(); tone(1000, 0.07, 'sine', 0.12);
+        // 门限变了，识别器里跨帧攒下来的位移/幅度还是按旧门限算的，清一次最干净
+        try { jc.reset(); jcH.reset(); axH = 0; axRun = 0; } catch (e3) {}
+      });
+    })(segSens[s]);
+  }
+
+  $('swVoice').addEventListener('click', function () {
+    cfg.voice = !cfg.voice;
+    saveCfg(); syncSettings();
+    if (cfg.voice) { speak('语音已打开'); } else { speakStop(); }
+  });
+  $('swBeat').addEventListener('click', function () {
+    cfg.beat = !cfg.beat;
+    saveCfg(); syncSettings();
+    ensureAudio();
+    if (cfg.beat && S.state === 'running') { startBeat(); } else { stopBeat(); }
+  });
+  $('swBoost').addEventListener('click', function () {
+    cfg.boost = !cfg.boost;
+    saveCfg(); syncSettings();
+    tone(1000, 0.09, 'sine', 0.16);
+  });
+  $('swSound').addEventListener('click', function () {
+    cfg.sound = !cfg.sound;
+    saveCfg(); syncSettings(); ensureAudio();
+    if (cfg.sound) { tone(1000, 0.1, 'sine', 0.18); }
+  });
+  // setInterval 的间隔是启动那一刻定死的，改 bpm 必须重启，否则要等下次开始才生效
+  function reBeat() { if (S.state === 'running' && cfg.beat) { startBeat(); } }
+  $('bpmMinus').addEventListener('click', function () {
+    cfg.bpm = Math.max(60, cfg.bpm - 5); saveCfg(); syncSettings(); reBeat(); tone(900, 0.06, 'sine', 0.1);
+  });
+  $('wtMinus').addEventListener('click', function () {
+    cfg.weight = Math.max(20, cfg.weight - 5); saveCfg(); syncSettings(); tone(900, 0.06, 'sine', 0.1);
+  });
+  $('wtPlus').addEventListener('click', function () {
+    cfg.weight = Math.min(90, cfg.weight + 5); saveCfg(); syncSettings(); tone(1100, 0.06, 'sine', 0.1);
+  });
+  $('bpmPlus').addEventListener('click', function () {
+    cfg.bpm = Math.min(240, cfg.bpm + 5); saveCfg(); syncSettings(); reBeat(); tone(1100, 0.06, 'sine', 0.1);
+  });
+
+  var segPlanEl = $('segPlan').children;
+  for (var sp = 0; sp < segPlanEl.length; sp++) {
+    (function (el, idx) {
+      el.addEventListener('click', function () {
+        cfg.planIndex = idx;
+        saveCfg(); syncPlanUI(); ensureAudio(); tone(1000, 0.07, 'sine', 0.12);
+      });
+    })(segPlanEl[sp], sp);
+  }
+  var segRestEl = $('segRest').children;
+  for (var sr = 0; sr < segRestEl.length; sr++) {
+    (function (el) {
+      el.addEventListener('click', function () {
+        cfg.rest = parseInt(el.getAttribute('data-v'), 10);
+        saveCfg(); syncPlanUI(); ensureAudio(); tone(1000, 0.07, 'sine', 0.12);
+      });
+    })(segRestEl[sr]);
+  }
+
+  function markSeg(box, attr, val) {
+    var cs = box.children, i;
+    for (i = 0; i < cs.length; i++) {
+      cs[i].className = 'seg' + (+cs[i].getAttribute(attr) === +val ? ' on' : '');
+    }
+  }
+  function syncHiitUI() {
+    markSeg($('segHw'), 'data-v', cfg.hiitW);
+    markSeg($('segHr'), 'data-v', cfg.hiitR);
+    markSeg($('segHn'), 'data-v', cfg.hiitN);
+  }
+  function syncVsUI() {
+    markSeg($('segVt'), 'data-v', cfg.vsT);
+  }
+  [['segHw', 'hiitW'], ['segHr', 'hiitR'], ['segHn', 'hiitN'], ['segVt', 'vsT']].forEach(function (pair) {
+    $(pair[0]).addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('.seg') : null;
+      if (!t) { return; }
+      cfg[pair[1]] = parseInt(t.getAttribute('data-v'), 10);
+      saveCfg();
+      markSeg($(pair[0]), 'data-v', cfg[pair[1]]);
+      tone(1000, 0.06, 'sine', 0.1);
+    });
+  });
+
+  $('btnHiitStart').addEventListener('click', function (e) {
+    e.preventDefault();
+    ensureAudio();
+    closeSheets();
+    S.mode = 'hiit';
+    reset();
+    render();
+    setTimeout(start, 40);
+  });
+  function syncGameUI() {
+    var cs = $('gCards').children, i;
+    for (i = 0; i < cs.length; i++) {
+      cs[i].className = 'gcard' + (cs[i].getAttribute('data-g') === cfg.gameType ? ' on' : '');
+    }
+    markSeg($('segGt'), 'data-v', cfg.gameT);
+    var bm = (cfg.gameBest && cfg.gameBest.mole) || 0, bf = (cfg.gameBest && cfg.gameBest.fruit) || 0;
+    var best = $('gBest');
+    if (best) {
+      best.innerHTML = (bm || bf)
+        ? '个人最高：🔨 打地鼠 <b>' + bm + '</b> 分　🍉 切水果 <b>' + bf + '</b> 分'
+        : '第一次玩没有记录，放手跳就行';
+    }
+  }
+  $('gCards').addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('.gcard') : null;
+    if (!t) { return; }
+    cfg.gameType = t.getAttribute('data-g');
+    saveCfg(); syncGameUI(); tone(1000, 0.06, 'sine', 0.1);
+  });
+  $('segGt').addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('.seg') : null;
+    if (!t) { return; }
+    cfg.gameT = parseInt(t.getAttribute('data-v'), 10);
+    saveCfg(); markSeg($('segGt'), 'data-v', cfg.gameT); tone(1000, 0.06, 'sine', 0.1);
+  });
+  $('btnGameStart').addEventListener('click', function (e) {
+    e.preventDefault();
+    ensureAudio();
+    closeSheets();
+    S.mode = 'game';
+    reset();
+    render();
+    setTimeout(start, 40);
+  });
+
+  $('btnVsStart').addEventListener('click', function (e) {
+    e.preventDefault();
+    ensureAudio();
+    closeSheets();
+    S.mode = 'vs';
+    reset();
+    render();
+    setTimeout(start, 40);
+  });
+
+  $('btnPlanStart').addEventListener('click', function (e) {
+    e.preventDefault();
+    ensureAudio();
+    closeSheets();
+    S.mode = 'plan';
+    reset();
+    render();
+    setTimeout(start, 40);
+  });
+
+  // 身高列表里的「删」：用事件委托，列表每次重绘都会重建 DOM
+  $('hList').addEventListener('click', function (e) {
+    var b = e.target;
+    if (!b || !b.classList || !b.classList.contains('hdel')) { return; }
+    var tt = +b.getAttribute('data-t'), cc = +b.getAttribute('data-cm');
+    if (!window.confirm('删除 ' + cc.toFixed(1) + ' cm 这条记录？')) { return; }
+    cfg.heights = (cfg.heights || []).filter(function (h) { return !(+h.t === tt && +h.cm === cc); });
+    saveCfg();
+    renderHeights();
+    toast('已删除');
+  });
+
+  $('btnHSave').addEventListener('click', function () {
+    var v = parseFloat($('hInput').value);
+    if (!v || v < 50 || v > 210) {
+      $('hInput').value = '';
+      $('hInput').placeholder = '请输入 50–210 之间的身高';
+      toast('身高要在 50–210 cm 之间');
+      return;
+    }
+    // 同一天量两次（早上晚上各一次、或手滑点两下）不该在曲线里叠两个点：
+    // 一个测量日只留最后一次，图表和时间轴才对得上
+    var nowT = Date.now(), todayK = dayKey(nowT);
+    cfg.heights = (cfg.heights || []).filter(function (h) { return dayKey(+h.t || 0) !== todayK; });
+    cfg.heights.push({ t: nowT, cm: Math.round(v * 10) / 10 });
+    cfg.heights.sort(function (a, b) { return a.t - b.t; });
+    if (cfg.heights.length > 120) { cfg.heights = cfg.heights.slice(-120); }
+    saveCfg();
+    $('hInput').value = '';
+    $('hInput').placeholder = '今天量到的身高（cm）';
+    renderHeights();
+    tone(1046, 0.12, 'sine', 0.2);
+    var nv = Math.round(v * 10) / 10;
+    toast('已记录 ' + nv.toFixed(1) + ' cm');
+  });
+
+  /* ================= 轻提示 ================= */
+  var toastEl = $('toast'), toastTm = 0;
+  function toast(txt) {
+    toastEl.textContent = txt;
+    // 弹层打开时 toast 固定在屏幕底部，正好压住刚记的那一行身高 —— 把提示挪到顶部
+    var sheetOpen = document.querySelector('.sheet.show');
+    toastEl.classList.toggle('top', !!sheetOpen);
+    toastEl.classList.add('show');
+    clearTimeout(toastTm);
+    toastTm = setTimeout(function () { toastEl.classList.remove('show'); }, 1700);
+  }
+
+  // 电脑端键盘：空格 = 点一下（手动）/ 开始-暂停（摄像头），Esc = 关弹层。
+  // 手机上用不到，但页面是"iPhone 和电脑通用"，桌面用户没法用鼠标点圆形区域才计数。
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { return; }
+    if (e.key === 'Escape') { closeSheets(); return; }
+    // 弹层打开时按空格，原来会隔着弹层把计时开起来、还白记一次 —— 弹层里只允许 Esc
+    if (document.querySelector('.sheet.show')) { return; }
+    if (e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      // 和点圆形的行为完全一致：跑着就加一次，没跑就开跑/继续
+      onTap(null);
+    }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && S.state === 'running') { pause(); }
+  });
+  window.addEventListener('pagehide', function () { try { camStop(true); } catch (e) {} });
+
+  /* ================= 启动 ================= */
+  render();
+  updateDash();
+  syncSettings();
+  try { checkAch(true); } catch (e12) {}
+  if (cfg.source === 'camera') { camOn(); }
+})();
+</script>
+</body>
+</html>
