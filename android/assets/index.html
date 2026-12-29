@@ -349,6 +349,7 @@
     margin:0;padding:3px 12px;border-radius:999px;font-size:11.5px;color:#c3cadb;
     background:rgba(9,13,22,.78);box-shadow:0 2px 10px rgba(0,0,0,.45);white-space:nowrap;}
   .gamebox.on ~ .num,.gamebox.on ~ .unit{opacity:0;}
+  .pad-inner.playing .hint:empty{display:none;}
   .gholes{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
     width:64%;flex:0 1 auto;aspect-ratio:1/1;gap:7px;}
   .ghole{position:relative;border-radius:50%;background:radial-gradient(circle at 50% 64%,rgba(120,150,210,.30),rgba(90,120,180,.10) 66%);
@@ -933,7 +934,11 @@
         if (o.weight) { cfg.weight = +o.weight; }
         // 注意：这里 GAMES 还没声明（下面才 var GAMES），直接取键会抛 TypeError，
         // 然后整段存档恢复被 catch 吞掉——记录、身高、最高分全丢。加类型判断挡住。
-        if (o.gameType && typeof GAMES === 'object' && GAMES && GAMES[o.gameType]) { cfg.gameType = o.gameType; }
+        if (o.gameType && typeof o.gameType === 'string') {
+          // 这里 GAMES 还没声明、42 款趣运动也还没并进来，只能先记下来，等引擎就绪再认
+          gWantType = o.gameType;
+          if (typeof GAMES === 'object' && GAMES && GAMES[o.gameType]) { cfg.gameType = o.gameType; }
+        }
         if (o.gameT) { cfg.gameT = +o.gameT; }
         if (o.gameBest && typeof o.gameBest === 'object') { cfg.gameBest = gBestNorm(o.gameBest); }
         if (o.ach && o.ach.length) { cfg.ach = o.ach.filter(function (x) { return typeof x === 'string'; }); }
@@ -989,6 +994,7 @@
     if (!GAMES[cfg.gameType]) { cfg.gameType = 'mole'; }
     cfg.gameBest = gBestNorm(cfg.gameBest);
   })();
+  var gWantType;          // 存档里选中的趣运动玩法（读档时先记下，50 款注册完再校验）
   function saveCfg() {
     try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
   }
@@ -1352,6 +1358,7 @@
   }
 
   function gPart(x, y, n, col) {
+    if (G.parts.length > 240) { G.parts.splice(0, G.parts.length - 200); }   // 硬上限：连点刷爆也不堆对象
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 90;
       G.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, life: 0.45 + Math.random() * 0.3, t: 0, c: col || '#ffcf8a', r: 1.5 + Math.random() * 2.2 });
@@ -2381,7 +2388,7 @@
       cx.beginPath();
       if (cx.roundRect) { cx.roundRect(x, y, size, size, 10); } else { cx.rect(x, y, size, size); }
       cx.stroke();
-      if (tl.on) { gStar5(cx, x + size / 2, y + size / 2, size * .26, G.time * 2 || 0); cx.fillStyle = '#fff8dc'; cx.fill(); }
+      if (tl.on) { g.t2 = (g.t2 || 0) + dt; gStar5(cx, x + size / 2, y + size / 2, size * .26, g.t2 * 2); cx.fillStyle = '#fff8dc'; cx.fill(); }
       cx.beginPath();
       cx.fill();
       cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = 1.5; cx.stroke();
@@ -2610,6 +2617,7 @@
       return;
     }
     if (eng === 'bowling') {
+      if (g.ballAnim) { G.miss++; tone(260, .05, 'sine', .06); gRenderHead(); return; }   // 一球没落地不许再投
       var pins = g.pins == null ? 10 : g.pins;
       if (pins > 0) {
         g.pins = pins - 1;
@@ -2937,10 +2945,16 @@
         ? '换人 · ' + Math.ceil(Math.max(0, V.left)) + ' 秒后 B 开始'
         : (V.turn === 0 ? 'A 在跳' : 'B 在跳') + ' · 对面 ' + (V.turn === 0 ? 0 : V.a) + ' 次';
     } else if (isGame && (S.state === 'running' || S.state === 'paused')) {
-      var gVerb = { mole: '敲中', fruit: '切中', rocket: '推力', hoop: '投中',
-        run: '跳过', star: '接住', beat: '踩准', balloon: '顶起' }[G.type] || '得分';
-      hint.textContent = S.state === 'paused' ? '已暂停，点「继续」'
-        : (gVerb + ' ' + G.hits + (G.miss ? ' · 漏 ' + G.miss : '') + ' · ' + G.score + ' 分');
+      // 画布上已经写了「击倒 2 · 20 分」和玩法说明，下面这行再写一遍就是
+      // 同一份内容出现两次（还一个说「击倒」一个说「得分」），像出错。画布玩法这里留空。
+      var gInfo2 = GAMES[G.type] || {};
+      if (S.state === 'paused') { hint.textContent = '已暂停，点「继续」'; }
+      else if (isCvGame(G.type)) { hint.textContent = ''; }
+      else {
+        var gVerb2 = { mole: '敲中', fruit: '切中', rocket: '推力', hoop: '投中',
+          run: '跳过', star: '接住', beat: '踩准', balloon: '顶起' }[G.type] || '得分';
+        hint.textContent = gVerb2 + ' ' + G.hits + (G.miss ? ' · 漏 ' + G.miss : '') + ' · ' + G.score + ' 分';
+      }
     } else if (S.state === 'running') {
       hint.textContent = cfg.source === 'camera' ? '跳吧 · 摄像头正在数' : '跳一下，点一下';
     } else if (S.state === 'paused') { hint.textContent = '已暂停，点「继续」'; }
@@ -4762,8 +4776,18 @@
   window.addEventListener('pagehide', function () { try { camStop(true); } catch (e) {} });
 
   /* ================= 启动 ================= */
+  // 42 款新玩法是在 gxMerge 里并进 GAMES 的，读档那一刻它们还不存在，
+  // 所以这里再补一次：否则用户选了保龄球，刷新页面又回到打地鼠
+  // 读档时 42 款玩法还没并进 GAMES，clampCfg 会先按成打地鼠；等 50 款齐了再按存档里的选择改回来
+  if (gWantType && GAMES[gWantType]) {
+    cfg.gameType = gWantType;
+    try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (_e7) {}
+  }
   try { buildGameCards(); } catch (e8) { console.warn('buildGameCards', e8); }
   render();
+  // 首页「今日总次数 / 连续天数 / 累计」和记录列表只在点「记录」时才刷过：
+  // 重开页面数据明明在，首页却显示 0，像记录丢了。启动必须自己刷一遍。
+  try { renderRecords(); } catch (e13) { console.warn('renderRecords', e13); }
   updateDash();
   syncSettings();
   try { checkAch(true); } catch (e12) {}

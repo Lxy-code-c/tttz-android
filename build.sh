@@ -10,8 +10,8 @@ BT="$ANDROID_HOME/build-tools/34.0.0"
 AJ="$ANDROID_HOME/platforms/android-34/android.jar"
 KS="${KS:-keys/tttz.keystore}"
 KSPASS="${KSPASS:-$(cat keys/pass.txt)}"
-VER="${VER:-1.2.0}"
-VC="${VC:-4}"
+VER="${VER:-1.2.1}"
+VC="${VC:-5}"
 OUT="tttz-$VER.apk"
 
 [ -x "$BT/aapt2" ] || { echo "缺 build-tools 34.0.0"; exit 1; }

@@ -2,7 +2,7 @@
 
 把「天天跳绳」单文件网页版封成安卓 App：**摄像头体感自动数数，全程离线**。手机往支架上一立、对着全身，跳一下记一下；没有摄像头权限也能用「手动点按」模式。
 
-- 安装包：[Releases · v1.2.0](https://github.com/Lxy-code-c/tttz-android/releases/latest)（下载 `tttz-1.2.0.apk`，约 141 KB；仓库根目录也放了一份）
+- 安装包：[Releases · v1.2.1](https://github.com/Lxy-code-c/tttz-android/releases/latest)（下载 `tttz-1.2.1.apk`，约 141 KB；仓库根目录也放了一份）
 - 系统要求：Android 7.0（API 24）及以上，竖屏
 - 联网：**不联网**。代码里没有任何网络请求，装完拔网线照样用
 
@@ -26,15 +26,15 @@
 
 ## 安装
 
-1. 手机浏览器或电脑下载 `tttz-1.2.0.apk`，传到手机；
+1. 手机浏览器或电脑下载 `tttz-1.2.1.apk`，传到手机；
 2. 点开安装，系统提示「未知来源」时允许一次；
 3. 首次进入会请求**摄像头**权限，允许后才能自动数数（拒绝也能用手动模式）。
 
 ## 校验
 
 ```text
-文件: tttz-1.2.0.apk   大小: 144224 字节
-SHA-256: d8c378b978fc396c7ac4f8e18490ac5bc9be022aed4c8bb0753622510aaba4c4
+文件: tttz-1.2.1.apk   大小: 144224 字节
+SHA-256: a96cdf69562afd3807f702adeaf49f2f5b945f1bedb41f43b2c842bb38d2b3dc
 签名: APK Signature Scheme v2 + v3（minSdk 24 无需 v1）
 ```
 
